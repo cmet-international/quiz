@@ -85,7 +85,8 @@ a{color:var(--gold2)}
 .qrcard #qr{display:flex;justify-content:center}
 .qrcard #qr img,.qrcard #qr canvas{width:100%!important;max-width:340px;height:auto!important}
 .qrcard .scan{font:900 22px Montserrat,sans-serif;margin:0 0 12px}
-.qrcard .url{font-size:15px;word-break:break-all;margin:12px 0 0;color:#335}
+.qrcard .url{font:800 clamp(18px,2.2vw,26px) Montserrat,sans-serif;word-break:break-all;margin:12px 0 0;color:#00393a}
+.qrcard .url-hint{font-size:15px;margin:4px 0 0;color:#335}
 .lobby h1{font-size:clamp(32px,4.6vw,52px)}
 .counter{display:flex;align-items:baseline;gap:14px;margin:18px 0}
 .counter .huge{font:900 clamp(64px,10vw,120px)/1 Montserrat,sans-serif;color:var(--gold2)}
@@ -219,7 +220,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "809674750901",
   appId: "1:809674750901:web:f6f40833c14c4cbbc8b7fc"
 };
-const PIN_ANIMATEUR = "CMET2026";   // code d'accès à l'écran animateur — ⚠ à changer avant l'événement
+// Code animateur : seule son empreinte (SHA-256) est écrite ici, le code lui-même n'apparaît pas dans le fichier.
+const PIN_HASH = "d446bd9ae8f8643aec97b766bb66472bf43e576403763717d953da707f4894cc";
 const DEMANDER_WHATSAPP = true;     // champ numéro WhatsApp facultatif à l'inscription
 // Cadeaux, classés du plus prestigieux au moins prestigieux.
 // Choix par mérite : le 1er voit les 5, le 2e les 4 derniers, le 3e les 3 derniers.
@@ -414,7 +416,7 @@ function build(key, mine){
 
   if (phase === "lobby") {
     if (role === "h") return `<div class="lobby">
-      <div class="qrcard"><p class="scan">Scannez pour jouer</p><div id="qr"></div><p class="url" id="url"></p></div>
+      <div class="qrcard"><p class="scan">Scannez pour jouer</p><div id="qr"></div><p class="url-hint">Pas de QR code ? Tapez dans votre navigateur :</p><p class="url" id="url"></p></div>
       <div><h1>Le Grand Quiz de l'inauguration</h1>
         <div class="counter"><span class="huge" id="nOn">0</span><span>joueurs connectés<br><span class="small muted" id="nTot"></span></span></div>
         <p class="rules">${N} questions · ${DUREE} secondes chacune · bonne réponse = 500 à 1 000 points selon la rapidité. Les 3 meilleurs scores gagnent un soin offert : 5 cadeaux au choix pour la 1re place, 4 pour la 2e, 3 pour la 3e.</p>
@@ -765,8 +767,13 @@ document.addEventListener("submit", e => {
     if (tel && okEl && okEl.checked) B.set("contacts/" + pid, {name, tel, consent: true, at: B.now()}).catch(() => {});
   }
   if (e.target.id === "pinf") {
-    if ($("#pin").value.trim() === PIN_ANIMATEUR) { LS.set("cmetquiz-host", "1"); lastKey = ""; render(); }
-    else $("#pinerr").textContent = "Code incorrect.";
+    const v = $("#pin").value.trim();
+    (async () => {
+      let h = "";
+      try { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)); h = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); } catch (err) {}
+      if (h && h === PIN_HASH) { LS.set("cmetquiz-host", "1"); lastKey = ""; render(); }
+      else $("#pinerr").textContent = h ? "Code incorrect." : "Vérification impossible sur ce navigateur.";
+    })();
   }
 });
 
