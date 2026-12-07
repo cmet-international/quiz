@@ -227,6 +227,9 @@ body.hasreacts #app{padding-bottom:96px}
 .brow.em .bl{font-size:28px;line-height:1}
 .note{font-size:14px;color:var(--muted);margin:6px 0 0}
 @media(max-width:600px){.brow{grid-template-columns:minmax(0,5.5em) minmax(0,1fr) auto}}
+.sec.hot{color:#ff4d5e;font-size:clamp(44px,6vw,72px);animation:blink .5s steps(2,start) infinite}
+@keyframes blink{to{opacity:.35}}
+.timer i.hot{background:linear-gradient(90deg,#a3203a,#ff4d5e)}
 .modal{position:fixed;inset:0;background:rgba(0,20,20,.7);display:grid;place-items:center;padding:20px;z-index:9}
 .modal .card{background:#00494a;max-width:440px}
 </style>
@@ -646,7 +649,10 @@ function noise(d, vol, when){
 const sfx = {
   count: () => tone(660, 0.18, "square", 0.12),
   go: () => { tone(880, 0.25, "square", 0.14); tone(1320, 0.35, "sine", 0.12, 0.05); },
-  tick: () => tone(1200, 0.05, "square", 0.05),
+  // 5 et 4 : tic franc ; 3, 2, 1 : bip de plus en plus aigu et fort ; 0 : buzzer
+  tick: () => { tone(880, 0.09, "square", 0.16); tone(110, 0.12, "sine", 0.35); },
+  urgent: n => { const f = {3: 1046, 2: 1318, 1: 1568}[n] || 1046; tone(f, 0.18, "square", 0.24); tone(f / 2, 0.18, "triangle", 0.2); tone(90, 0.15, "sine", 0.45); },
+  buzz: () => { tone(150, 0.7, "sawtooth", 0.32); tone(155, 0.7, "square", 0.18); tone(75, 0.7, "sine", 0.4); },
   reveal: () => { tone(523, 0.25, "triangle", 0.25); tone(659, 0.25, "triangle", 0.25, 0.12); tone(784, 0.5, "triangle", 0.25, 0.24); },
   drum: () => { for (let i = 0; i < 22; i++) tone(90 + Math.random() * 20, 0.08, "triangle", 0.18, i * 0.1); },
   place: () => { tone(392, 0.2, "triangle", 0.25); tone(523, 0.4, "triangle", 0.25, 0.15); },
@@ -693,7 +699,12 @@ function tick(){
   const left = num(S.startAt) + num(S.dur || DUREE) * 1000 - B.now();
   const tb = $("#tbar"); if (tb) tb.style.width = Math.max(0, Math.min(100, left / (num(S.dur || DUREE) * 10))) + "%";
   const ts = $("#tsec"); if (ts) ts.textContent = Math.max(0, Math.ceil(left / 1000));
-  const ls = Math.ceil(left / 1000); if (ls <= 5 && ls > 0 && ls !== tick.l) { tick.l = ls; sfx.tick(); }
+  const ls = Math.ceil(left / 1000);
+  if (ls <= 5 && ls > 0 && ls !== tick.l) { tick.l = ls; if (ls > 3) sfx.tick(); else sfx.urgent(ls); }
+  else if (left <= 0 && tick.l > 0) { tick.l = 0; sfx.buzz(); }
+  const hot = ls <= 5 && left > 0;
+  if (ts) ts.classList.toggle("hot", hot);
+  if (tb) tb.classList.toggle("hot", hot);
   if (!isHost && left <= 0) document.querySelectorAll("button.opt").forEach(b => b.disabled = true);
   if (isHost && hostOK()) {
     if (DEMO) botsPlay(left);
