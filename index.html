@@ -440,7 +440,7 @@ function render(){
   refresh(mine);
   paintReacts();
   const sb = $("#mStats"); if (sb) sb.hidden = !(isHost && hostOK());
-  if (!(isHost && hostOK()) && (statsOpen || contOpen)) { statsOpen = false; contOpen = false; paintStats(); paintContacts(); }
+  if (!(isHost && hostOK()) && (statsOpen || contOpen)) { statsOpen = false; paintStats(); lockContacts(); }
   paintTally();
 }
 
@@ -824,7 +824,6 @@ function openStats(){
   if (!statsSubs) {
     statsSubs = true;
     B.on("answers", v => { AALL = v || {}; if (statsOpen) paintStats(); });
-    B.on("contacts", v => { CONT = v || {}; NCONT = v ? Object.keys(v).length : (DEMO ? 0 : NCONT); if (statsOpen) paintStats(); if (contOpen) paintContacts(); });
   }
   paintStats();
 }
@@ -853,7 +852,7 @@ function paintStats(){
       <div class="kpi"><b>${tot}</b><span>inscrits</span></div>
       <div class="kpi"><b>${on}</b><span>connectés maintenant</span></div>
       <div class="kpi"><b>${answered.size}</b><span>ont répondu au moins une fois</span></div>
-      <button type="button" class="kpi kbtn" data-a="contacts"><b>${NCONT === null ? "—" : NCONT}</b><span>contacts WhatsApp (avec accord) · voir la liste ›</span></button>
+      <button type="button" class="kpi kbtn" data-a="contacts"><b>${contOpen && NCONT !== null ? NCONT : "🔒"}</b><span>contacts WhatsApp (avec accord) · ${contOpen ? "voir la liste ›" : "mot de passe requis"}</span></button>
       <div class="kpi"><b>${totR}</b><span>réactions envoyées</span></div>
       <div class="kpi"><b>${played.length ? avg + " %" : "—"}</b><span>bonnes réponses en moyenne</span></div>
     </div>
@@ -865,6 +864,47 @@ function paintStats(){
 }
 
 /* ---------- liste des contacts WhatsApp (animateur) ---------- */
+const CONT_MINUTES = 5;
+let contUnsub = null, contUntil = 0;
+function lockContacts(){
+  if (contUnsub) { contUnsub(); contUnsub = null; }
+  CONT = {}; NCONT = null; contOpen = false; contUntil = 0;
+  paintContacts(); if (statsOpen) paintStats();
+}
+function unlockContacts(){
+  contUntil = Date.now() + CONT_MINUTES * 60000; contOpen = true;
+  if (!contUnsub) contUnsub = B.on("contacts", v => { CONT = v || {}; NCONT = Object.keys(CONT).length; if (contOpen) paintContacts(); if (statsOpen) paintStats(); });
+  paintContacts();
+}
+setInterval(() => { if (contOpen && Date.now() > contUntil) lockContacts(); }, 5000);
+function askContactsPassword(){
+  const m = document.createElement("div"); m.className = "modal"; m.style.zIndex = 11;
+  m.innerHTML = `<form class="card" id="unlockf" style="display:grid;gap:12px;width:min(420px,100%)"><h3 style="margin:0">Liste des contacts protégée</h3><label for="upw">${DEMO ? "Code animateur" : "Mot de passe du compte animateur"}</label><input id="upw" type="password" autocomplete="current-password" required><p id="uerr" class="small" style="color:#ffb3b3;margin:0;min-height:1em"></p><div class="row"><button class="btn">Déverrouiller</button><button type="button" class="btn ghost small" id="ucancel">Annuler</button></div></form>`;
+  document.body.appendChild(m);
+  const inp = m.querySelector("#upw"); inp.focus();
+  m.querySelector("#ucancel").onclick = () => m.remove();
+  m.querySelector("#unlockf").addEventListener("submit", async ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    const err = m.querySelector("#uerr"); err.textContent = "Vérification…";
+    const pw = inp.value;
+    try {
+      if (DEMO) {
+        const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw.trim()));
+        const h = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+        if (h !== PIN_HASH) throw new Error("bad");
+      } else {
+        const u = B.auth.currentUser;
+        if (!u || u.isAnonymous || !u.email) throw new Error("bad");
+        await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw));
+      }
+      m.remove(); unlockContacts();
+    } catch (e) {
+      const c = String(e && e.code || "");
+      err.textContent = /too-many/.test(c) ? "Trop d'essais. Patientez quelques minutes." : "Mot de passe incorrect.";
+      inp.value = ""; inp.focus();
+    }
+  });
+}
 function waNum(t){
   let d = String(t || "").replace(/[^\d+]/g, "");
   if (d.startsWith("+")) return d.slice(1);
@@ -886,7 +926,7 @@ function paintContacts(){
     <p class="warn">Données personnelles : n'affichez pas cette liste sur le projecteur. Ces personnes ont accepté d'être contactées par le CMET pour ses offres et actualités.</p>
     <div class="row"><button class="btn small" data-a="copycontacts">Copier la liste</button><button class="btn ghost small" data-a="csvcontacts">Télécharger (Excel / CSV)</button><span id="cmsg" class="small muted"></span></div>
     <div class="chart" style="overflow-x:auto">${rows.length ? `<table class="ctable"><thead><tr><th>#</th><th>Nom</th><th>Numéro</th><th>Inscrit le</th><th></th></tr></thead><tbody>${rows.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.name)}</td><td class="tel">${esc(c.tel)}</td><td class="small muted">${esc(fmtDate(c.at))}</td><td><a class="wa" href="https://wa.me/${esc(waNum(c.tel))}" target="_blank" rel="noopener">WhatsApp</a></td></tr>`).join("")}</tbody></table>` : `<p class="note">Aucun contact pour l'instant.</p>`}</div>
-    <p class="note">La liste est conservée dans Firebase même après « Nouvelle partie ».</p>
+    <p class="note">La liste est conservée dans Firebase même après « Nouvelle partie ». Elle se reverrouille quand vous la fermez, et automatiquement après ${CONT_MINUTES} minutes.</p>
   </div>`;
 }
 function contactsText(){ return contactRows().map((c, i) => `${i + 1}. ${c.name} : ${c.tel}`).join("\n"); }
@@ -927,8 +967,8 @@ document.addEventListener("click", e => {
     }
     if (act === "testvid") return playIntro(null);
     if (act === "stats") return openStats();
-    if (act === "contacts") { contOpen = true; return paintContacts(); }
-    if (act === "closecontacts") { contOpen = false; return paintContacts(); }
+    if (act === "contacts") { if (contOpen && Date.now() < contUntil) return paintContacts(); return askContactsPassword(); }
+    if (act === "closecontacts") return lockContacts();
     if (act === "copycontacts") {
       const m = $("#cmsg"), txt = contactsText();
       try { navigator.clipboard.writeText(txt).then(() => { if (m) m.textContent = "Liste copiée : collez-la dans WhatsApp, une note ou un e-mail."; }, () => { if (m) m.textContent = "Copie refusée par le navigateur : utilisez « Télécharger »."; }); } catch (err) { if (m) m.textContent = "Copie impossible : utilisez « Télécharger »."; }
@@ -938,7 +978,7 @@ document.addEventListener("click", e => {
       try { const url = URL.createObjectURL(new Blob([contactsCSV()], {type: "text/csv;charset=utf-8"})); const l = document.createElement("a"); l.href = url; l.download = "contacts-quiz-cmet.csv"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (err) {}
       return;
     }
-    if (act === "closestats") { statsOpen = false; return paintStats(); }
+    if (act === "closestats") { statsOpen = false; lockContacts(); return paintStats(); }
     if (act === "logout") return confirmBox("Déconnecter le compte animateur de cet appareil ?", () => B.auth.signOut());
     if (act === "snd") { SND = !SND; LS.set("cmetquiz-snd", SND ? "1" : "0"); a.textContent = "Son : " + (SND ? "activé" : "coupé"); if (SND) { ac(); sfx.go(); } return; }
     if (act === "thanks") { B.update("state", {phase: "thanks"}); if (VIDEO_MERCI) playIntro(null, VIDEO_MERCI); return; }
