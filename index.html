@@ -88,9 +88,11 @@ a{color:var(--gold2)}
 .qrcard .url{font:800 clamp(18px,2.2vw,26px) Montserrat,sans-serif;word-break:break-all;margin:12px 0 0;color:#00393a}
 .qrcard .url-hint{font-size:15px;margin:4px 0 0;color:#335}
 .lobby h1{font-size:clamp(32px,4.6vw,52px)}
-.counter{display:flex;align-items:baseline;gap:14px;margin:18px 0}
-.counter .huge{font:900 clamp(64px,10vw,120px)/1 Montserrat,sans-serif;color:var(--gold2)}
-.counter span:last-child{font-size:20px;font-weight:700}
+.counter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.stat{background:rgba(0,0,0,.25);border:2px solid var(--line);border-radius:22px;padding:14px 18px;text-align:center}
+.stat .huge{display:block;font:900 clamp(72px,11vw,150px)/1 Montserrat,sans-serif;color:var(--gold2)}
+.stat.alt .huge{color:#fff}
+.stat .lbl{display:block;font:800 clamp(20px,2.6vw,34px)/1.15 Montserrat,sans-serif;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;max-height:32vh;overflow:auto}
 .chip{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700;animation:pop .35s ease-out}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
@@ -197,6 +199,13 @@ button.opt{cursor:pointer}button.opt:active,button.opt.press{transform:translate
 .lot.on::before{background:var(--gold2);border-color:#fff;box-shadow:inset 0 0 0 3px var(--teal)}
 .lot:active,.lot.press{transform:scale(.98)}
 .pod .plot{font-size:13px;color:#fff;margin:2px auto 0;max-width:100%;pointer-events:none}.pod .plot i{color:var(--muted)}
+.reacts{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:10px;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,20,20,.85) 35%)}
+.reacts button{width:58px;height:58px;border-radius:50%;border:2px solid var(--line);background:rgba(0,0,0,.35);font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.reacts button:active,.reacts button.press{transform:scale(.88);background:rgba(232,184,74,.35)}
+body.hasreacts #app{padding-bottom:96px}
+#floaters{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+#floaters i{position:absolute;bottom:-60px;font-style:normal;font-size:var(--sz,44px);animation:rise var(--d,3.2s) ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+@keyframes rise{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:1;transform:translate(0,-12vh) scale(1.1)}100%{transform:translate(var(--dx),-95vh) scale(1);opacity:0}}
 .modal{position:fixed;inset:0;background:rgba(0,20,20,.7);display:grid;place-items:center;padding:20px;z-index:9}
 .modal .card{background:#00494a;max-width:440px}
 </style>
@@ -397,6 +406,7 @@ function render(){
   if (key.indexOf("|question|") > 0 && isPre()) key += "|pre";
   if (key !== lastKey) { lastKey = key; v.innerHTML = build(key, mine); afterBuild(key); }
   refresh(mine);
+  paintReacts();
 }
 
 // ordre d'affichage des réponses : mélangé, identique sur tous les écrans
@@ -438,7 +448,7 @@ function build(key, mine){
     if (role === "h") return `<div class="lobby">
       <div class="qrcard"><p class="scan">Scannez pour jouer</p><div id="qr"></div><p class="url-hint">Pas de QR code ? Tapez dans votre navigateur :</p><p class="url" id="url"></p></div>
       <div><h1>Le Grand Quiz de l'inauguration</h1>
-        <div class="counter"><span class="huge" id="nOn">0</span><span><span class="nOnL">joueurs connectés</span><br><span class="small muted" id="nTot"></span></span></div>
+        <div class="counter"><div class="stat"><span class="huge" id="nOn">0</span><span class="lbl nOnL">joueurs connectés</span></div><div class="stat alt"><span class="huge" id="nTot">0</span><span class="lbl" id="nTotL">inscrits</span></div></div>
         <p class="rules">${N} questions · ${DUREE} secondes chacune · bonne réponse = 500 à 1 000 points selon la rapidité. Les 3 meilleurs scores gagnent un soin offert : 5 cadeaux au choix pour la 1re place, 4 pour la 2e, 3 pour la 3e.</p>
         <div class="chips" id="names"></div>
         <p class="small muted" style="margin:-12px 0 18px">Touchez un nom pour retirer un joueur (nom déplacé, doublon…).</p>
@@ -527,7 +537,7 @@ function refresh(mine){
   const set = (id, t) => { const e = $("#" + id); if (e) e.textContent = t; };
   set("nOn", on);
   document.querySelectorAll(".nOnL").forEach(x => { x.textContent = on > 1 ? "joueurs connectés" : "joueur connecté"; });
-  set("nTot", tot + (tot > 1 ? " inscrits au total" : " inscrit au total"));
+  set("nTot", tot); set("nTotL", tot > 1 ? "inscrits" : "inscrit");
   const names = $("#names");
   if (names) names.innerHTML = r.filter(p => p.online).map(p => `<span class="chip rm" data-rm="${esc(p.id)}" role="button" tabindex="0">${esc(p.name)}</span>`).join("");
   const nA = Object.keys(A).length;
@@ -711,6 +721,42 @@ function playIntro(then, src){
   const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(end); });
 }
 
+/* ---------- réactions (cœur, j'aime…) ---------- */
+const REACTIONS = ["❤️", "👍", "👏", "😂", "🔥"];
+const REACT_PHASES = ["lobby", "intro", "reveal", "scores", "end", "thanks"];
+let lastReact = 0, seenR = null;
+function floatEmoji(e, big){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let f = $("#floaters"); if (!f) { f = document.createElement("div"); f.id = "floaters"; document.body.appendChild(f); }
+  if (f.childElementCount > 45) f.firstElementChild.remove();
+  const i = document.createElement("i"); i.textContent = REACTIONS[e] || "❤️";
+  i.style.left = (5 + Math.random() * 88) + "%";
+  i.style.setProperty("--dx", (Math.random() * 120 - 60).toFixed(0) + "px");
+  i.style.setProperty("--sz", (big ? 54 + Math.random() * 30 : 36 + Math.random() * 14).toFixed(0) + "px");
+  i.style.setProperty("--d", (2.6 + Math.random() * 1.6).toFixed(2) + "s");
+  f.appendChild(i); setTimeout(() => i.remove(), 4500);
+}
+function paintReacts(){
+  const show = !isHost && P[pid] && REACT_PHASES.includes(S.phase);
+  let bar = $("#reacts");
+  document.body.classList.toggle("hasreacts", !!show);
+  if (!show) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement("div"); bar.id = "reacts"; bar.className = "reacts"; bar.setAttribute("aria-label", "Réactions");
+    bar.innerHTML = REACTIONS.map((e, i) => `<button type="button" data-react="${i}" aria-label="Réaction ${i + 1}">${e}</button>`).join("");
+    document.body.appendChild(bar);
+  }
+}
+// l'écran animateur fait monter les réactions de toute la salle
+B.on("reactions", v => {
+  const r = v || {};
+  if (seenR === null) { seenR = {}; for (const id in r) seenR[id] = num(r[id] && r[id].t); return; }
+  for (const id in r) {
+    const t = num(r[id] && r[id].t);
+    if (t > num(seenR[id])) { seenR[id] = t; if (isHost) floatEmoji(num(r[id].e), true); }
+  }
+});
+
 /* ---------- actions ---------- */
 function confirmBox(text, yes){
   const m = document.createElement("div"); m.className = "modal";
@@ -721,6 +767,14 @@ function confirmBox(text, yes){
 }
 
 document.addEventListener("click", e => {
+  const rb = e.target.closest("[data-react]");
+  if (rb) {
+    const now = Date.now(); if (now - lastReact < 900) return; lastReact = now;
+    const k = num(rb.dataset.react); floatEmoji(k, false);
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
+    B.set("reactions/" + pid, {e: k, t: B.ts()}).catch(() => {});
+    return;
+  }
   if (isHost) ac();
   const a = e.target.closest("[data-a]");
   if (a) {
@@ -743,7 +797,7 @@ document.addEventListener("click", e => {
     if (act === "reveal") return reveal();
     if (act === "scores") return B.update("state", {phase: "scores"});
     if (act === "next") return S.q + 1 < N ? goQuestion(S.q + 1) : B.update("state", {phase: "end", endAt: B.now()});
-    if (act === "reset") return confirmBox("Effacer tous les joueurs et les scores pour démarrer une nouvelle partie ?", () => { lastRevealed = -1; B.update("", {players: null, answers: null, state: {phase: "lobby", q: 0}}); });
+    if (act === "reset") return confirmBox("Effacer tous les joueurs et les scores pour démarrer une nouvelle partie ?", () => { lastRevealed = -1; B.update("", {players: null, answers: null, reactions: null, state: {phase: "lobby", q: 0}}); });
     if (act === "bots") {
       const names = ["Awa", "Koffi", "Mariam", "Yao", "Aya", "Serge", "Adjoua", "Ismaël", "Grâce", "Didier"];
       const upd = {};
