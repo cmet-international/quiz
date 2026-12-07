@@ -394,7 +394,7 @@ function build(key, mine){
     return `<div class="join">
       <img class="hero" src="${$(".top img").src}" alt="">
       <h1>Le Grand Quiz du CMET</h1>
-      <p>${closed ? "Le quiz est terminé. Merci d'avoir participé à l'inauguration !" : "Répondez juste et vite : les <b>3 meilleurs scores</b> gagnent un <b>soin offert</b> par le CMET International, au choix parmi ${LOTS.length} cadeaux."}</p>
+      <p>${closed ? "Le quiz est terminé. Merci d'avoir participé à l'inauguration !" : "Répondez juste et vite : les <b>3 meilleurs scores</b> gagnent un <b>soin offert</b> par le CMET International, à choisir parmi plusieurs cadeaux selon leur place."}</p>
       <div class="live"><span class="pulse"></span><b id="nOn">0</b> joueurs connectés</div>
       ${closed ? `<div id="board"></div><div class="cta"><a class="site" href="${SITE_CMET}" target="_blank" rel="noopener">Nous visiter<span>Cliquez ici : ${esc(SITE_CMET.replace(/^https?:\/\//, ""))}</span></a><a class="wa" href="${WHATSAPP_CMET}" target="_blank" rel="noopener">WhatsApp<span>Écrivez-nous pour un rendez-vous</span></a></div>` : `<form id="jf" class="card">
         <div><label for="nm">Votre nom ou prénom</label><input id="nm" maxlength="24" autocomplete="name" value="${nm}" required></div>
@@ -415,7 +415,7 @@ function build(key, mine){
       <div class="qrcard"><p class="scan">Scannez pour jouer</p><div id="qr"></div><p class="url" id="url"></p></div>
       <div><h1>Le Grand Quiz de l'inauguration</h1>
         <div class="counter"><span class="huge" id="nOn">0</span><span>joueurs connectés<br><span class="small muted" id="nTot"></span></span></div>
-        <p class="rules">${N} questions · ${DUREE} secondes chacune · bonne réponse = 500 à 1 000 points selon la rapidité. Les 3 meilleurs scores gagnent un soin offert, au choix parmi ${LOTS.length} cadeaux.</p>
+        <p class="rules">${N} questions · ${DUREE} secondes chacune · bonne réponse = 500 à 1 000 points selon la rapidité. Les 3 meilleurs scores gagnent un soin offert : 5 cadeaux au choix pour la 1re place, 4 pour la 2e, 3 pour la 3e.</p>
         <div class="chips" id="names"></div>
         <p class="small muted" style="margin:-12px 0 18px">Touchez un nom pour retirer un joueur (nom déplacé, doublon…).</p>
         <div class="row"><button class="btn" data-a="start">Lancer le quiz</button><button class="btn ghost small" data-a="testvid">Tester la vidéo</button><button class="btn ghost small" data-a="snd" id="sndb">Son : activé</button><button class="btn ghost small" data-a="reset">Nouvelle partie</button>${DEMO ? `<button class="btn ghost small" data-a="bots">+ 5 joueurs test</button>` : ""}</div>
@@ -458,7 +458,7 @@ function build(key, mine){
 
   if (phase === "end") {
     return `<h2 class="center" style="font-size:clamp(30px,5vw,56px)">Félicitations aux gagnants !</h2>
-      <p class="prize">Un soin offert par le CMET International, au choix parmi ${LOTS.length} cadeaux</p>
+      <p class="prize">Un soin offert par le CMET International, au choix selon la place</p>
       ${role === "p" ? `<div id="me"></div>` : ""}
       <div id="podium"></div>
       ${role === "h" ? `<p class="center muted small">Les gagnants présentent leur écran à l'accueil : le code affiché doit correspondre à celui du podium.</p><div class="hostbar"><button class="btn" data-a="thanks">Remercier les participants</button><button class="btn ghost small" data-a="reset">Nouvelle partie</button></div>` : ""}`;
