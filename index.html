@@ -226,6 +226,13 @@ body.hasreacts #app{padding-bottom:96px}
 .brow .bv{font:800 17px Montserrat,sans-serif;white-space:nowrap;text-align:right;min-width:4.5em}
 .brow.em .bl{font-size:28px;line-height:1}
 .note{font-size:14px;color:var(--muted);margin:6px 0 0}
+.kbtn{text-align:left;color:#fff;font:inherit;cursor:pointer;border:2px solid var(--gold2)}
+.ctable{width:100%;border-collapse:collapse}
+.ctable th,.ctable td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ctable th{color:var(--muted);font-weight:700;font-size:14px}
+.ctable td.tel{white-space:nowrap;font-weight:700}
+.ctable a.wa{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:10px;background:#25d366;color:#05351a;font-weight:800;text-decoration:none;white-space:nowrap}
+.warn{background:rgba(224,71,91,.15);border:1px solid #e0475b;border-radius:12px;padding:10px 14px;font-weight:700}
 @media(max-width:600px){.brow{grid-template-columns:minmax(0,5.5em) minmax(0,1fr) auto}}
 .sec.hot{color:#ff4d5e;font-size:clamp(44px,6vw,72px);animation:blink .5s steps(2,start) infinite}
 @keyframes blink{to{opacity:.35}}
@@ -433,7 +440,7 @@ function render(){
   refresh(mine);
   paintReacts();
   const sb = $("#mStats"); if (sb) sb.hidden = !(isHost && hostOK());
-  if (!(isHost && hostOK()) && statsOpen) { statsOpen = false; paintStats(); }
+  if (!(isHost && hostOK()) && (statsOpen || contOpen)) { statsOpen = false; contOpen = false; paintStats(); paintContacts(); }
   paintTally();
 }
 
@@ -797,6 +804,7 @@ B.on("reactions", v => {
 });
 
 /* ---------- statistiques (écran animateur) ---------- */
+let CONT = {}, contOpen = false;
 let RC = [0, 0, 0, 0, 0], rcLoaded = false, rcTimer = null, AALL = {}, NCONT = null, statsOpen = false;
 B.on("reactStats", v => { if (!rcLoaded) { rcLoaded = true; const o = v || {}; RC = RC.map((x, i) => num(o[i]) + x); paintTally(); } });
 function saveRC(){ clearTimeout(rcTimer); rcTimer = setTimeout(() => { const o = {}; RC.forEach((x, i) => o[i] = x); B.set("reactStats", o).catch(() => {}); }, 1200); }
@@ -816,7 +824,7 @@ function openStats(){
   if (!statsSubs) {
     statsSubs = true;
     B.on("answers", v => { AALL = v || {}; if (statsOpen) paintStats(); });
-    B.on("contacts", v => { NCONT = v ? Object.keys(v).length : (DEMO ? 0 : NCONT); if (statsOpen) paintStats(); });
+    B.on("contacts", v => { CONT = v || {}; NCONT = v ? Object.keys(v).length : (DEMO ? 0 : NCONT); if (statsOpen) paintStats(); if (contOpen) paintContacts(); });
   }
   paintStats();
 }
@@ -845,7 +853,7 @@ function paintStats(){
       <div class="kpi"><b>${tot}</b><span>inscrits</span></div>
       <div class="kpi"><b>${on}</b><span>connectés maintenant</span></div>
       <div class="kpi"><b>${answered.size}</b><span>ont répondu au moins une fois</span></div>
-      <div class="kpi"><b>${NCONT === null ? "—" : NCONT}</b><span>contacts WhatsApp (avec accord)</span></div>
+      <button type="button" class="kpi kbtn" data-a="contacts"><b>${NCONT === null ? "—" : NCONT}</b><span>contacts WhatsApp (avec accord) · voir la liste ›</span></button>
       <div class="kpi"><b>${totR}</b><span>réactions envoyées</span></div>
       <div class="kpi"><b>${played.length ? avg + " %" : "—"}</b><span>bonnes réponses en moyenne</span></div>
     </div>
@@ -854,6 +862,37 @@ function paintStats(){
     <div class="chart"><h3>Cadeaux choisis par les gagnants</h3>${top3.length ? top3.map((p, i) => { const l = P[p.id] && P[p.id].lot != null && lotsFor(i + 1).includes(num(P[p.id].lot)) ? LOTS[num(P[p.id].lot)] : "pas encore choisi"; return `<div class="brow"><span class="bl">${place(i + 1)} · ${esc(p.name)}</span><span class="bv" style="grid-column:2/4;text-align:left">${esc(l)}</span></div>`; }).join("") : `<p class="note">Pas encore de gagnants.</p>`}</div>
     <p class="note">Les chiffres se mettent à jour en direct. Les contacts WhatsApp ne sont jamais affichés en détail ici : consultez-les dans Firebase.</p>
   </div>`;
+}
+
+/* ---------- liste des contacts WhatsApp (animateur) ---------- */
+function waNum(t){
+  let d = String(t || "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) return d.slice(1);
+  if (d.startsWith("00")) return d.slice(2);
+  if (d.length === 10 && d.startsWith("0")) return "225" + d;   // numéro ivoirien à 10 chiffres
+  return d;
+}
+function contactRows(){
+  return Object.values(CONT || {}).filter(c => c && c.tel).map(c => ({name: String(c.name || ""), tel: String(c.tel), at: num(c.at)})).sort((a, b) => a.at - b.at);
+}
+function fmtDate(ms){ if (!ms) return ""; const d = new Date(ms); return d.toLocaleDateString("fr-FR") + " " + d.toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}); }
+function paintContacts(){
+  let w = $("#contv");
+  if (!contOpen) { if (w) w.remove(); return; }
+  if (!w) { w = document.createElement("div"); w.id = "contv"; w.className = "stats"; w.style.zIndex = 10; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", "Contacts WhatsApp"); document.body.appendChild(w); }
+  const rows = contactRows();
+  w.innerHTML = `<div class="in">
+    <div class="hd"><h2>Contacts WhatsApp (${rows.length})</h2><button class="btn ghost small" data-a="closecontacts">Fermer</button></div>
+    <p class="warn">Données personnelles : n'affichez pas cette liste sur le projecteur. Ces personnes ont accepté d'être contactées par le CMET pour ses offres et actualités.</p>
+    <div class="row"><button class="btn small" data-a="copycontacts">Copier la liste</button><button class="btn ghost small" data-a="csvcontacts">Télécharger (Excel / CSV)</button><span id="cmsg" class="small muted"></span></div>
+    <div class="chart" style="overflow-x:auto">${rows.length ? `<table class="ctable"><thead><tr><th>#</th><th>Nom</th><th>Numéro</th><th>Inscrit le</th><th></th></tr></thead><tbody>${rows.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.name)}</td><td class="tel">${esc(c.tel)}</td><td class="small muted">${esc(fmtDate(c.at))}</td><td><a class="wa" href="https://wa.me/${esc(waNum(c.tel))}" target="_blank" rel="noopener">WhatsApp</a></td></tr>`).join("")}</tbody></table>` : `<p class="note">Aucun contact pour l'instant.</p>`}</div>
+    <p class="note">La liste est conservée dans Firebase même après « Nouvelle partie ».</p>
+  </div>`;
+}
+function contactsText(){ return contactRows().map((c, i) => `${i + 1}. ${c.name} : ${c.tel}`).join("\n"); }
+function contactsCSV(){
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  return "\ufeff" + ["Nom;Numéro;WhatsApp;Inscrit le"].concat(contactRows().map(c => [c.name, c.tel, "https://wa.me/" + waNum(c.tel), fmtDate(c.at)].map(q).join(";"))).join("\r\n");
 }
 
 /* ---------- actions ---------- */
@@ -888,6 +927,17 @@ document.addEventListener("click", e => {
     }
     if (act === "testvid") return playIntro(null);
     if (act === "stats") return openStats();
+    if (act === "contacts") { contOpen = true; return paintContacts(); }
+    if (act === "closecontacts") { contOpen = false; return paintContacts(); }
+    if (act === "copycontacts") {
+      const m = $("#cmsg"), txt = contactsText();
+      try { navigator.clipboard.writeText(txt).then(() => { if (m) m.textContent = "Liste copiée : collez-la dans WhatsApp, une note ou un e-mail."; }, () => { if (m) m.textContent = "Copie refusée par le navigateur : utilisez « Télécharger »."; }); } catch (err) { if (m) m.textContent = "Copie impossible : utilisez « Télécharger »."; }
+      return;
+    }
+    if (act === "csvcontacts") {
+      try { const url = URL.createObjectURL(new Blob([contactsCSV()], {type: "text/csv;charset=utf-8"})); const l = document.createElement("a"); l.href = url; l.download = "contacts-quiz-cmet.csv"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (err) {}
+      return;
+    }
     if (act === "closestats") { statsOpen = false; return paintStats(); }
     if (act === "logout") return confirmBox("Déconnecter le compte animateur de cet appareil ?", () => B.auth.signOut());
     if (act === "snd") { SND = !SND; LS.set("cmetquiz-snd", SND ? "1" : "0"); a.textContent = "Son : " + (SND ? "activé" : "coupé"); if (SND) { ac(); sfx.go(); } return; }
