@@ -344,7 +344,8 @@ if (!DEMO) {
     on(p, cb){ const r = db.ref(jp(p)); const f = s => cb(s.val()); r.on("value", f, () => cb(null)); return () => r.off("value", f); },
     set: (p, v) => db.ref(jp(p)).set(v),
     update: (p, o) => db.ref(jp(p)).update(o),
-    online(p){ const r = db.ref(jp(p)); onl.push(r); r.onDisconnect().set(false); return r.set(true); }
+    online(p){ const r = db.ref(jp(p)); onl.push(r); r.onDisconnect().set(false); return r.set(true); },
+    offline(){ onl.splice(0).forEach(r => { try { r.onDisconnect().cancel(); } catch (e) {} }); }
   };
 } else {
   // Mode démo : données gardées dans ce navigateur (plusieurs onglets du même appareil)
@@ -406,7 +407,7 @@ B.on("state", v => {
 B.on("players", v => {
   P = v || {}; loaded = true;
   if (!isHost && P[pid] && !onlineSet) { onlineSet = true; B.online("players/" + pid + "/online"); }
-  if (!P[pid]) onlineSet = false;
+  if (!P[pid] && onlineSet) { onlineSet = false; if (B.offline) B.offline(); }
   render();
 });
 
@@ -464,7 +465,6 @@ function build(key, mine){
         <p id="joinerr" class="small" style="color:#ffb3b3;margin:0;min-height:0"></p>` : ""}
         <button class="btn">Je participe</button>
         <p class="small muted" style="margin:0">Votre nom s'affichera sur l'écran de la salle. Votre numéro n'est jamais affiché.</p></form>`}
-      <a href="#animateur" class="small" data-a="host">Espace animateur</a>
     </div>`;
   }
   const [role, phase] = key.split("|");
@@ -560,7 +560,7 @@ function afterBuild(key){
 }
 
 function refresh(mine){
-  const on = onlineCount(), tot = Object.keys(P).length, r = ranking();
+  const r = ranking(), on = onlineCount(), tot = r.length;
   const set = (id, t) => { const e = $("#" + id); if (e) e.textContent = t; };
   set("nOn", on);
   document.querySelectorAll(".nOnL").forEach(x => { x.textContent = on > 1 ? "joueurs connectés" : "joueur connecté"; });
