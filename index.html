@@ -60,6 +60,7 @@ a{color:var(--gold2)}
     <div><div class="t">CMET International</div><div class="s">Inauguration officielle · Jacqueville</div></div>
     <div class="conn" id="conn"><i></i><span>Connexion…</span></div>
     <div class="modes" role="group" aria-label="Affichage">
+      <button type="button" data-a="stats" id="mStats" title="Statistiques" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="9" width="4" height="12" rx="1"/></svg><span>Stats</span></button>
       <button type="button" data-a="big" id="mBig" aria-pressed="false" title="Grands caractères"><b>A+</b></button>
     </div>
   </header>
@@ -206,6 +207,26 @@ body.hasreacts #app{padding-bottom:96px}
 #floaters{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}
 #floaters i{position:absolute;bottom:-60px;font-style:normal;font-size:var(--sz,44px);animation:rise var(--d,3.2s) ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 @keyframes rise{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:1;transform:translate(0,-12vh) scale(1.1)}100%{transform:translate(var(--dx),-95vh) scale(1);opacity:0}}
+.modes button[hidden]{display:none}
+#rtally{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:14px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+#rtally span{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:800 clamp(16px,1.8vw,24px) Montserrat,sans-serif;white-space:nowrap}
+.stats{position:fixed;inset:0;z-index:9;background:#002526;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,4vw) 40px}
+.stats .in{max-width:1100px;margin:0 auto;display:grid;gap:18px}
+.stats .hd{display:flex;align-items:center;gap:12px}.stats .hd h2{font-size:clamp(26px,3.5vw,40px)}.stats .hd .btn{margin-left:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.kpi b{display:block;font:900 clamp(34px,4.5vw,54px)/1 Montserrat,sans-serif;color:var(--gold2)}
+.kpi span{display:block;margin-top:6px;font-weight:700;color:var(--muted)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.chart h3{font-size:20px;margin:0 0 12px}
+.brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
+.brow .bl{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .bt{height:26px;background:rgba(255,255,255,.08);border-radius:8px;overflow:hidden}
+.brow .bt i{display:block;height:100%;border-radius:8px;background:var(--gold2);transition:width .6s}
+.brow .bv{font:800 17px Montserrat,sans-serif;white-space:nowrap;text-align:right;min-width:4.5em}
+.brow.em .bl{font-size:28px;line-height:1}
+.note{font-size:14px;color:var(--muted);margin:6px 0 0}
+@media(max-width:600px){.brow{grid-template-columns:minmax(0,5.5em) minmax(0,1fr) auto}}
 .modal{position:fixed;inset:0;background:rgba(0,20,20,.7);display:grid;place-items:center;padding:20px;z-index:9}
 .modal .card{background:#00494a;max-width:440px}
 </style>
@@ -407,6 +428,9 @@ function render(){
   if (key !== lastKey) { lastKey = key; v.innerHTML = build(key, mine); afterBuild(key); }
   refresh(mine);
   paintReacts();
+  const sb = $("#mStats"); if (sb) sb.hidden = !(isHost && hostOK());
+  if (!(isHost && hostOK()) && statsOpen) { statsOpen = false; paintStats(); }
+  paintTally();
 }
 
 // ordre d'affichage des réponses : mélangé, identique sur tous les écrans
@@ -753,9 +777,73 @@ B.on("reactions", v => {
   if (seenR === null) { seenR = {}; for (const id in r) seenR[id] = num(r[id] && r[id].t); return; }
   for (const id in r) {
     const t = num(r[id] && r[id].t);
-    if (t > num(seenR[id])) { seenR[id] = t; if (isHost) floatEmoji(num(r[id].e), true); }
+    if (t > num(seenR[id])) {
+      seenR[id] = t;
+      if (isHost && hostOK()) { const e = num(r[id].e); floatEmoji(e, true); if (e >= 0 && e < RC.length) { RC[e]++; saveRC(); } }
+    }
   }
+  paintTally();
 });
+
+/* ---------- statistiques (écran animateur) ---------- */
+let RC = [0, 0, 0, 0, 0], rcLoaded = false, rcTimer = null, AALL = {}, NCONT = null, statsOpen = false;
+B.on("reactStats", v => { if (!rcLoaded) { rcLoaded = true; const o = v || {}; RC = RC.map((x, i) => num(o[i]) + x); paintTally(); } });
+function saveRC(){ clearTimeout(rcTimer); rcTimer = setTimeout(() => { const o = {}; RC.forEach((x, i) => o[i] = x); B.set("reactStats", o).catch(() => {}); }, 1200); }
+function paintTally(){
+  let t = $("#rtally");
+  const show = isHost && hostOK() && RC.some(x => x > 0);
+  if (!show) { if (t) t.remove(); }
+  else {
+    if (!t) { t = document.createElement("div"); t.id = "rtally"; t.setAttribute("aria-label", "Réactions de la salle"); document.body.appendChild(t); }
+    t.innerHTML = REACTIONS.map((e, i) => `<span>${e} ${RC[i]}</span>`).join("");
+  }
+  if (statsOpen) paintStats();
+}
+let statsSubs = false;
+function openStats(){
+  statsOpen = true;
+  if (!statsSubs) {
+    statsSubs = true;
+    B.on("answers", v => { AALL = v || {}; if (statsOpen) paintStats(); });
+    B.on("contacts", v => { NCONT = v ? Object.keys(v).length : (DEMO ? 0 : NCONT); if (statsOpen) paintStats(); });
+  }
+  paintStats();
+}
+function bars(rows, max, cls){
+  return rows.map(r => `<div class="brow ${cls || ""}"><span class="bl">${r.label}</span><span class="bt"><i style="width:${max ? Math.round(r.v / max * 100) : 0}%;${r.col ? "background:" + r.col : ""}"></i></span><span class="bv">${esc(r.txt)}</span></div>`).join("");
+}
+function paintStats(){
+  let w = $("#statsv");
+  if (!statsOpen) { if (w) w.remove(); return; }
+  if (!w) { w = document.createElement("div"); w.id = "statsv"; w.className = "stats"; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", "Statistiques"); document.body.appendChild(w); }
+  const r = ranking(), tot = r.length, on = onlineCount();
+  const per = QUESTIONS.map((qq, qi) => {
+    const a = AALL[qi] || AALL[String(qi)] || {}; const vals = Object.values(a);
+    const ok = vals.filter(x => x && num(x.c) === qq.ok).length;
+    return {qi, n: vals.length, ok, pct: vals.length ? Math.round(ok / vals.length * 100) : 0};
+  });
+  const answered = new Set(); QUESTIONS.forEach((q, qi) => Object.keys(AALL[qi] || AALL[String(qi)] || {}).forEach(id => answered.add(id)));
+  const played = per.filter(p => p.n > 0);
+  const avg = played.length ? Math.round(played.reduce((s, p) => s + p.pct, 0) / played.length) : 0;
+  const totR = RC.reduce((s, x) => s + x, 0), maxR = Math.max(1, ...RC);
+  const cols = ["#e0475b", "#e8b84a", "#0e8d8f", "#c4541d", "#d9773a"];
+  const top3 = r.slice(0, 3);
+  w.innerHTML = `<div class="in">
+    <div class="hd"><h2>Statistiques du quiz</h2><button class="btn ghost small" data-a="closestats">Fermer</button></div>
+    <div class="kpis">
+      <div class="kpi"><b>${tot}</b><span>inscrits</span></div>
+      <div class="kpi"><b>${on}</b><span>connectés maintenant</span></div>
+      <div class="kpi"><b>${answered.size}</b><span>ont répondu au moins une fois</span></div>
+      <div class="kpi"><b>${NCONT === null ? "—" : NCONT}</b><span>contacts WhatsApp (avec accord)</span></div>
+      <div class="kpi"><b>${totR}</b><span>réactions envoyées</span></div>
+      <div class="kpi"><b>${played.length ? avg + " %" : "—"}</b><span>bonnes réponses en moyenne</span></div>
+    </div>
+    <div class="chart"><h3>Réactions de la salle</h3>${bars(REACTIONS.map((e, i) => ({label: e, v: RC[i], txt: RC[i] + (totR ? " · " + Math.round(RC[i] / totR * 100) + " %" : ""), col: cols[i]})), maxR, "em")}</div>
+    <div class="chart"><h3>Taux de bonnes réponses par question</h3>${bars(per.map(p => ({label: "Q" + (p.qi + 1) + " · " + esc(QUESTIONS[p.qi].q), v: p.pct, txt: p.n ? p.pct + " % · " + p.n + " rép." : "pas jouée", col: p.n && p.pct < 40 ? "#e0475b" : ""})), 100)}<p class="note">En rouge : les questions réussies par moins de 40 % des joueurs.</p></div>
+    <div class="chart"><h3>Cadeaux choisis par les gagnants</h3>${top3.length ? top3.map((p, i) => { const l = P[p.id] && P[p.id].lot != null && lotsFor(i + 1).includes(num(P[p.id].lot)) ? LOTS[num(P[p.id].lot)] : "pas encore choisi"; return `<div class="brow"><span class="bl">${place(i + 1)} · ${esc(p.name)}</span><span class="bv" style="grid-column:2/4;text-align:left">${esc(l)}</span></div>`; }).join("") : `<p class="note">Pas encore de gagnants.</p>`}</div>
+    <p class="note">Les chiffres se mettent à jour en direct. Les contacts WhatsApp ne sont jamais affichés en détail ici : consultez-les dans Firebase.</p>
+  </div>`;
+}
 
 /* ---------- actions ---------- */
 function confirmBox(text, yes){
@@ -788,6 +876,8 @@ document.addEventListener("click", e => {
       return go();
     }
     if (act === "testvid") return playIntro(null);
+    if (act === "stats") return openStats();
+    if (act === "closestats") { statsOpen = false; return paintStats(); }
     if (act === "logout") return confirmBox("Déconnecter le compte animateur de cet appareil ?", () => B.auth.signOut());
     if (act === "snd") { SND = !SND; LS.set("cmetquiz-snd", SND ? "1" : "0"); a.textContent = "Son : " + (SND ? "activé" : "coupé"); if (SND) { ac(); sfx.go(); } return; }
     if (act === "thanks") { B.update("state", {phase: "thanks"}); if (VIDEO_MERCI) playIntro(null, VIDEO_MERCI); return; }
@@ -797,7 +887,7 @@ document.addEventListener("click", e => {
     if (act === "reveal") return reveal();
     if (act === "scores") return B.update("state", {phase: "scores"});
     if (act === "next") return S.q + 1 < N ? goQuestion(S.q + 1) : B.update("state", {phase: "end", endAt: B.now()});
-    if (act === "reset") return confirmBox("Effacer tous les joueurs et les scores pour démarrer une nouvelle partie ?", () => { lastRevealed = -1; B.update("", {players: null, answers: null, reactions: null, state: {phase: "lobby", q: 0}}); });
+    if (act === "reset") return confirmBox("Effacer tous les joueurs et les scores pour démarrer une nouvelle partie ?", () => { lastRevealed = -1; RC = RC.map(() => 0); B.update("", {players: null, answers: null, reactions: null, reactStats: null, state: {phase: "lobby", q: 0}}); });
     if (act === "bots") {
       const names = ["Awa", "Koffi", "Mariam", "Yao", "Aya", "Serge", "Adjoua", "Ismaël", "Grâce", "Didier"];
       const upd = {};
