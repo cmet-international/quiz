@@ -124,6 +124,17 @@ button.opt{cursor:pointer}button.opt:active,button.opt.press{transform:translate
 .opt .ct{font:900 20px Montserrat,sans-serif;white-space:nowrap}
 .opt .ok{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:#0a7a3c;display:grid;place-items:center;font:900 20px Montserrat}
 .opt.dim{opacity:.38}
+.opts.rev .opt{background:#123c3d}
+.opts.rev .opt.dim{opacity:.9}
+.opts.rev .opt.good .bar{background:#2fb874}
+.opts.rev .opt.dim .bar{background:#d93a4f}
+.sumbar{display:grid;gap:6px}
+.sumbar .track{display:flex;height:22px;border-radius:11px;overflow:hidden;background:rgba(255,255,255,.12)}
+.sumbar .track i{display:block;height:100%;transition:width .9s ease-out}
+.sumbar .ok{background:#3fd28a}.sumbar .ko{background:#ff4d5e}.sumbar .na{background:rgba(255,255,255,.28)}
+.sumbar .leg{display:flex;flex-wrap:wrap;gap:6px 18px;font:800 clamp(15px,1.8vw,22px) Montserrat,sans-serif}
+.sumbar .leg span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.sumbar .leg b{width:14px;height:14px;border-radius:4px;display:inline-block}
 .opt.good{box-shadow:0 0 0 4px #fff,0 5px 0 rgba(0,0,0,.28)}
 .opt.picked{box-shadow:0 0 0 4px var(--gold2),0 5px 0 rgba(0,0,0,.28)}
 .info{background:rgba(0,0,0,.22);border-left:4px solid var(--gold2);padding:12px 16px;border-radius:10px}
@@ -208,7 +219,7 @@ body.hasreacts #app{padding-bottom:96px}
 #floaters i{position:absolute;bottom:-60px;font-style:normal;font-size:var(--sz,44px);animation:rise var(--d,3.2s) ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 @keyframes rise{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:1;transform:translate(0,-12vh) scale(1.1)}100%{transform:translate(var(--dx),-95vh) scale(1);opacity:0}}
 .modes button[hidden]{display:none}
-#rtally{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:14px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+#rtally{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:14px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;max-width:60vw}
 #rtally span{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:800 clamp(16px,1.8vw,24px) Montserrat,sans-serif;white-space:nowrap}
 .stats{position:fixed;inset:0;z-index:9;background:#002526;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,4vw) 40px}
 .stats .in{max-width:1100px;margin:0 auto;display:grid;gap:18px}
@@ -237,6 +248,14 @@ body.hasreacts #app{padding-bottom:96px}
 .sec.hot{color:#ff4d5e;font-size:clamp(44px,6vw,72px);animation:blink .5s steps(2,start) infinite}
 @keyframes blink{to{opacity:.35}}
 .timer i.hot{background:linear-gradient(90deg,#a3203a,#ff4d5e)}
+.x2{margin:0;font:900 clamp(30px,6vw,64px)/1.05 Montserrat,sans-serif;color:#fff;text-align:center;animation:pop .6s ease-out}
+.x2 span{color:var(--gold2);font-size:1.25em}
+.voucher{background:#fff;color:#00393a;border-radius:20px;padding:18px;text-align:center;border:3px dashed #006668;display:grid;gap:4px;margin-top:12px}
+.voucher .vt{font:900 22px Montserrat,sans-serif;color:#006668}
+.voucher .vd{font-size:14px;color:#3d5555}
+.voucher .vr{font:800 18px Montserrat,sans-serif;color:#9b1b30}
+.voucher .vc{font:900 30px Montserrat,sans-serif;letter-spacing:.06em;color:#00393a}
+.voucher .vs{font-size:13px;color:#3d5555}
 .modal{position:fixed;inset:0;background:rgba(0,20,20,.7);display:grid;place-items:center;padding:20px;z-index:9}
 .modal .card{background:#00494a;max-width:440px}
 </style>
@@ -279,7 +298,10 @@ const LOTS = [
 ];
 const place = r => r === 1 ? "1re" : r + "e";
 const lotsFor = rank => rank >= 1 && rank <= 3 ? LOTS.map((l, i) => i).slice(rank - 1) : [];
-const DUREE = 20;                   // secondes par question
+const DUREE = 25;                   // secondes par question
+const FINALE_X2 = true;             // la dernière question rapporte des points doublés
+// Bon offert à TOUS les participants à la fin du jeu
+const BON = {titre: "Bilan corporel offert", detail: "(IMC + tension artérielle)", remise: "+ 10 % de réduction sur votre première séance", validite: "Valable jusqu'au 31 janvier 2027", conditions: "1 bon par personne · non cumulable · à présenter à l'accueil du CMET"};
 const SITE_CMET = "https://cmetinternational-ci.com";
 const WHATSAPP_CMET = "https://wa.me/2250170785759";
 const VIDEO_MERCI = "merci.mp4";    // vidéo de remerciement (mettre "" pour la désactiver)
@@ -290,29 +312,29 @@ const VIDEO_MERCI = "merci.mp4";    // vidéo de remerciement (mettre "" pour la
    ========================================================= */
 const QUESTIONS = [
  {q:"Combien d'os compte le squelette d'un adulte ?", r:["106","206","306","186","Aucune idée, je n'ai jamais compté les miens"], ok:1,
-  info:"Le squelette d'un adulte compte 206 os."},
+  info:"Le squelette d'un adulte compte 206 os.", cmet:"Au CMET, chaque séance de massage tient compte de l'anatomie de votre corps."},
  {q:"Quel est le plus grand organe du corps humain ?", r:["Le foie","Les poumons","La peau","L'intestin","Le ventre après les fêtes de fin d'année"], ok:2,
-  info:"La peau est le plus grand organe du corps : elle nous protège et nous permet de ressentir le toucher, donc le massage."},
+  info:"La peau est le plus grand organe du corps : elle nous protège et nous permet de ressentir le toucher, donc le massage.", cmet:"Au CMET, nos soins du visage et du corps prennent soin de votre peau."},
  {q:"Combien de vertèbres cervicales (au niveau du cou) possède l'être humain ?", r:["5","7","12","9","Assez pour tourner la tête quand on crie « garba gratuit ! »"], ok:1,
-  info:"Le cou compte 7 vertèbres cervicales, suivies de 12 vertèbres dorsales et 5 lombaires."},
+  info:"Le cou compte 7 vertèbres cervicales, suivies de 12 vertèbres dorsales et 5 lombaires.", cmet:"Tensions dans la nuque ? Le massage manuel du CMET travaille aussi le cou et les épaules."},
  {q:"En massage, que désigne « l'effleurage » ?", r:["Un glissement doux de la main à plat sur la peau","Des tapotements rapides du bout des doigts","Une pression ferme et immobile sur un point","Un étirement des articulations","Caresser son téléphone en attendant le réseau"], ok:0,
-  info:"L'effleurage est un glissement superficiel de la main à plat : il ouvre et referme souvent la séance de massage."},
+  info:"L'effleurage est un glissement superficiel de la main à plat : il ouvre et referme souvent la séance de massage.", cmet:"L'effleurage fait partie des 16 techniques de massage manuel pratiquées au CMET."},
  {q:"Selon l'OMS, combien de minutes d'activité physique d'intensité modérée un adulte devrait-il pratiquer au minimum chaque semaine ?", r:["30 minutes","75 minutes","150 minutes","600 minutes","Le temps de marcher jusqu'au frigo, aller-retour"], ok:2,
-  info:"L'OMS recommande au moins 150 à 300 minutes d'activité modérée par semaine, ou 75 à 150 minutes d'activité soutenue."},
+  info:"L'OMS recommande au moins 150 à 300 minutes d'activité modérée par semaine, ou 75 à 150 minutes d'activité soutenue.", cmet:"Le CMET est aussi un centre de remise en forme : venez bouger avec nous !"},
  {q:"Selon l'OMS, à partir de quelle tension parle-t-on d'hypertension artérielle ?", r:["120/80 mmHg","130/70 mmHg","140/90 mmHg","160/100 mmHg","Quand la facture de la CIE arrive"], ok:2,
-  info:"On parle d'hypertension à partir de 140/90 mmHg, mesurés à deux reprises, deux jours différents."},
+  info:"On parle d'hypertension à partir de 140/90 mmHg, mesurés à deux reprises, deux jours différents.", cmet:"Le bilan corporel du CMET comprend la mesure de votre tension artérielle."},
  {q:"Comment calcule-t-on l'IMC (indice de masse corporelle) ?", r:["Poids ÷ taille","Poids ÷ (taille × taille)","Taille ÷ poids","Poids × taille","Poids ÷ nombre de plats d'attiéké"], ok:1,
-  info:"IMC = poids (kg) ÷ taille² (m). Exemple : 70 kg pour 1,75 m → 70 ÷ 3,06 ≈ 22,9."},
+  info:"IMC = poids (kg) ÷ taille² (m). Exemple : 70 kg pour 1,75 m → 70 ÷ 3,06 ≈ 22,9.", cmet:"Au CMET, votre bilan corporel calcule votre IMC en quelques minutes."},
  {q:"Selon l'OMS, un IMC « normal » chez l'adulte se situe entre…", r:["15 et 20","18,5 et 24,9","25 et 29,9","30 et 35","Ça dépend du garba de ce midi"], ok:1,
-  info:"18,5 à 24,9 : poids normal. 25 à 29,9 : surpoids. 30 et plus : obésité."},
+  info:"18,5 à 24,9 : poids normal. 25 à 29,9 : surpoids. 30 et plus : obésité.", cmet:"Envie d'agir sur votre poids ? Découvrez le programme minceur du CMET."},
  {q:"Quel est le muscle le plus volumineux du corps humain ?", r:["Le biceps","Le grand fessier","Le deltoïde","Le cœur","Le muscle qui soulève la fourchette au maquis"], ok:1,
-  info:"Le grand fessier est le muscle le plus volumineux : il nous permet de nous tenir debout, de marcher et de monter les escaliers."},
+  info:"Le grand fessier est le muscle le plus volumineux : il nous permet de nous tenir debout, de marcher et de monter les escaliers.", cmet:"Envie de détente ? Essayez le lit massant Master V4 au CMET."},
  {q:"La Tecarthérapie, proposée au CMET, agit grâce à…", r:["Des aiguilles","Un transfert d'énergie capacitif et résistif (radiofréquence)","Le froid intense","Des rayons X","Un abonnement Wi-Fi très puissant"], ok:1,
-  info:"TECAR : transfert d'énergie capacitif et résistif. Une méthode non invasive qui accompagne la massothérapie."},
+  info:"TECAR : transfert d'énergie capacitif et résistif. Une méthode non invasive qui accompagne la massothérapie.", cmet:"La Tecarthérapie est disponible au CMET, en complément du massage."},
  {q:"Où se trouve le CMET International ?", r:["Grand-Bassam","Jacqueville, quartier Mambé","Dabou","Assinie","Partout où quelqu'un a mal au dos"], ok:1,
-  info:"Le CMET International vous accueille à Jacqueville, quartier Mambé."},
+  info:"Le CMET International vous accueille à Jacqueville, quartier Mambé.", cmet:"Prenez rendez-vous sur WhatsApp au 01 70 78 57 59."},
  {q:"Avec l'abonnement 10 séances du CMET, combien de séances sont offertes ?", r:["Aucune","1","2","5","Autant que les sourires de l'équipe CMET"], ok:2,
-  info:"Avec l'abonnement 10 séances, les 11e et 12e séances sont offertes par le CMET."}
+  info:"Avec l'abonnement 10 séances, les 11e et 12e séances sont offertes par le CMET.", cmet:"Avec l'abonnement 30 séances du CMET, 4 séances supplémentaires sont offertes."}
 ];
 
 /* =========================================================
@@ -451,9 +473,10 @@ function order(qi){
   for (let i = n - 1; i > 0; i--) { x = (x * 1664525 + 1013904223) % 4294967296; const j = x % (i + 1); [o[i], o[j]] = [o[j], o[i]]; }
   return o;
 }
+const isFinal = qi => FINALE_X2 && qi === N - 1;
 function isPre(){ return S.phase === "question" && B.now() < num(S.startAt); }
 function build(key, mine){
-  if (key.endsWith("|pre")) return `<div class="join"><span class="qnum" style="margin:0 auto">Question ${S.q + 1} / ${N}</span><div class="cd" id="cd"></div><p class="wait">Préparez-vous…</p><div class="live"><span class="pulse"></span><b id="nOn">0</b> <span class="nOnL">joueurs connectés</span></div></div>`;
+  if (key.endsWith("|pre")) return `<div class="join">${isFinal(S.q) ? `<p class="x2">QUESTION FINALE<br><span>POINTS × 2 !</span></p>` : ""}<span class="qnum" style="margin:0 auto">Question ${S.q + 1} / ${N}</span><div class="cd" id="cd"></div><p class="wait">Préparez-vous…</p><div class="live"><span class="pulse"></span><b id="nOn">0</b> <span class="nOnL">joueurs connectés</span></div></div>`;
   if (key === "load") return `<p class="muted center">Connexion au jeu…</p>`;
   if (key === "login") return `<div class="join"><h1>Espace animateur</h1><form id="loginf" class="card"><div><label for="lem">E-mail du compte animateur</label><input id="lem" type="email" autocomplete="username" value="${esc(EMAIL_ANIMATEUR)}" required></div><div><label for="lpw">Mot de passe</label><input id="lpw" type="password" autocomplete="current-password" required></div><p id="pinerr" class="small" style="color:#ffb3b3;min-height:1em;margin:0"></p><button class="btn">Se connecter</button><button type="button" class="btn ghost small" data-a="forgotpw">Mot de passe oublié ?</button></form><a href="#" data-a="player">Revenir à l'espace joueur</a></div>`;
   if (key === "pin") return `<div class="join"><h1>Espace animateur</h1><form id="pinf" class="card"><label for="pin">Code animateur</label><input id="pin" type="password" inputmode="text" autocomplete="off" required><p id="pinerr" class="small" style="color:#ffb3b3;min-height:1em"></p><button class="btn">Entrer</button></form><a href="#" data-a="player">Revenir à l'espace joueur</a></div>`;
@@ -476,7 +499,7 @@ function build(key, mine){
   }
   const [role, phase] = key.split("|");
   const qq = QUESTIONS[S.q] || QUESTIONS[0];
-  const head = `<div class="qhead"><span class="qnum">Question ${S.q + 1} / ${N}</span>${isHost ? `<span class="nans" id="nAns"></span>` : `<span class="nans" id="myScore"></span>`}<span class="sec" id="tsec"></span></div>`;
+  const head = `<div class="qhead"><span class="qnum">Question ${S.q + 1} / ${N}</span>${isFinal(S.q) ? `<span class="qnum" style="background:#e8b84a;color:#231700">Points × 2</span>` : ""}${isHost ? `<span class="nans" id="nAns"></span>` : `<span class="nans" id="myScore"></span>`}<span class="sec" id="tsec"></span></div>`;
 
   if (phase === "lobby") {
     if (role === "h") return `<div class="lobby">
@@ -509,9 +532,10 @@ function build(key, mine){
     }).join("");
     return `${head}${rev ? "" : `<div class="timer"><i id="tbar"></i></div>`}
       <p class="qtext">${esc(qq.q)}</p>
-      <div class="opts">${opts}</div>
+      ${rev ? `<div class="sumbar" aria-live="polite"><div class="track"><i class="ok" id="sOk"></i><i class="ko" id="sKo"></i><i class="na" id="sNa"></i></div><div class="leg"><span><b class="ok"></b><span id="lOk">✓ 0 bonne réponse</span></span><span><b class="ko"></b><span id="lKo">✗ 0 mauvaise réponse</span></span><span><b class="na"></b><span id="lNa">0 sans réponse</span></span></div></div>` : ""}
+      <div class="opts${rev ? " rev" : ""}">${opts}</div>
       ${role === "p" ? `<div id="me"></div>` : ""}
-      ${rev ? `<p class="info">${esc(qq.info || "")}</p>` : ""}
+      ${rev ? `<p class="info">${esc(qq.info || "")}${qq.cmet ? `<br><b style="color:var(--gold2)">Le saviez-vous ? </b>${esc(qq.cmet)}` : ""}</p>` : ""}
       ${role === "h" ? `<div class="hostbar">${rev ? `<button class="btn" data-a="scores">Voir le classement</button>` : `<button class="btn ghost small" data-a="reveal">Afficher la réponse maintenant</button>`}</div>` : ""}`;
   }
 
@@ -582,7 +606,13 @@ function refresh(mine){
   if (S.phase === "reveal") {
     const qq = QUESTIONS[S.q]; const c = qq.r.map(() => 0);
     Object.values(A).forEach(a => { const k = num(a && a.c); if (k >= 0 && k < c.length) c[k]++; });
-    qq.r.forEach((_, i) => { const b = $("#bar" + i); if (b) b.style.width = (nA ? Math.round(c[i] / nA * 100) : 0) + "%"; set("ct" + i, c[i]); });
+    qq.r.forEach((_, i) => { const b = $("#bar" + i); const pc = nA ? Math.round(c[i] / nA * 100) : 0; if (b) b.style.width = pc + "%"; set("ct" + i, c[i] + " · " + pc + " %"); });
+    const okN = c[qq.ok] || 0, koN = nA - okN, naN = Math.max(0, tot - nA), all = Math.max(1, okN + koN + naN);
+    const w = (id, n) => { const e = $("#" + id); if (e) e.style.width = (n / all * 100) + "%"; };
+    w("sOk", okN); w("sKo", koN); w("sNa", naN);
+    set("lOk", "✓ " + okN + (okN > 1 ? " bonnes réponses" : " bonne réponse"));
+    set("lKo", "✗ " + koN + (koN > 1 ? " mauvaises réponses" : " mauvaise réponse"));
+    set("lNa", naN + " sans réponse");
   }
 
   // tableau de classement
@@ -620,13 +650,18 @@ function refresh(mine){
       if (rank >= 1 && rank <= 3) {
         me.className = ""; me.innerHTML = `<div class="ticket"><div class="mont" style="font-size:24px">Bravo ${esc(meP.name)} : ${place(rank)} place !</div><p>Vous gagnez un soin offert. Présentez cet écran à l'accueil du CMET.</p><div class="code">${esc(code(pid))}</div>
           <p class="lotq">${meP.lot != null && lotsFor(rank).includes(num(meP.lot)) ? "Votre cadeau (vous pouvez encore changer) :" : `Pour la ${place(rank)} place, choisissez votre cadeau parmi ${lotsFor(rank).length} :`}</p>
-          <div class="lots">${lotsFor(rank).map(i => `<button type="button" class="lot${meP.lot != null && num(meP.lot) === i ? " on" : ""}" data-lot="${i}">${esc(LOTS[i])}</button>`).join("")}</div></div>`;
+          <div class="lots">${lotsFor(rank).map(i => `<button type="button" class="lot${meP.lot != null && num(meP.lot) === i ? " on" : ""}" data-lot="${i}">${esc(LOTS[i])}</button>`).join("")}</div></div>` + voucherHTML();
         return;
       }
-      html = `Vous terminez ${rank}e sur ${r.length}<small>${num(meP.score)} pts · Merci d'avoir joué !</small>`;
+      me.className = ""; me.innerHTML = `<div class="me neutral">Vous terminez ${rank}e sur ${r.length}<small>${num(meP.score)} pts</small></div>` + voucherHTML();
+      return;
     }
     me.className = "me " + cls; me.innerHTML = html;
   }
+}
+
+function voucherHTML(){
+  return `<div class="voucher"><div class="vt">🎁 Merci d'avoir joué !</div><div class="vt" style="font-size:19px">${esc(BON.titre)}</div><div class="vd">${esc(BON.detail)}</div><div class="vr">${esc(BON.remise)}</div><div class="vd">Votre code</div><div class="vc">BV-${esc(code(pid))}</div><div class="vs">${esc(BON.validite)}<br>${esc(BON.conditions)}</div></div>`;
 }
 
 /* ---------- podium : 3e, puis 2e, puis 1er ---------- */
@@ -684,7 +719,19 @@ document.addEventListener("visibilitychange", keepAwake);
 document.addEventListener("pointerdown", keepAwake, {passive: true});
 
 /* ---------- chrono et automatismes ---------- */
+let vouchersSavedFor = null;
+function saveVouchers(){
+  if (!isHost || !hostOK()) return;
+  const key = String(S.endAt || "x");
+  if (vouchersSavedFor === key) return;
+  const o = {};
+  ranking().forEach(p => { o[p.id] = {name: p.name, code: "BV-" + code(p.id), at: Math.round(B.now())}; });
+  if (!Object.keys(o).length) return;
+  vouchersSavedFor = key;
+  B.update("vouchers", o).catch(() => { vouchersSavedFor = null; });
+}
 function soundsAndPodium(){
+  if ((S.phase === "end" && podStep() >= 3) || S.phase === "thanks") saveVouchers();
   if (S.phase !== lastPhaseSnd) {
     if (S.phase === "reveal") sfx.reveal();
     if (S.phase === "end" && podStep() < 3) sfx.drum();
@@ -701,7 +748,7 @@ function tick(){
   const pre = num(S.startAt) - B.now();
   const wasPre = lastKey.endsWith("|pre");
   if ((pre > 0) !== wasPre) render();
-  if (pre > 0) { const sc = Math.ceil(pre / 1000); if (sc !== lastSec) { lastSec = sc; sfx.count(); } } else if (lastSec !== null && lastSec > 0) { lastSec = 0; sfx.go(); }
+  if (pre > 0) { const sc = Math.ceil(pre / 1000); if (sc !== lastSec) { if (lastSec === null && isFinal(S.q)) sfx.place(); lastSec = sc; sfx.count(); } } else if (lastSec !== null && lastSec > 0) { lastSec = 0; sfx.go(); }
   if (pre > 0) { const cd = $("#cd"); const t = String(Math.ceil(pre / 1000)); if (cd && cd.textContent !== t) { cd.textContent = t; cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = ""; } return; }
   const left = num(S.startAt) + num(S.dur || DUREE) * 1000 - B.now();
   const tb = $("#tbar"); if (tb) tb.style.width = Math.max(0, Math.min(100, left / (num(S.dur || DUREE) * 10))) + "%";
@@ -737,6 +784,7 @@ function reveal(){
       pts = Math.round(1000 - 500 * Math.min(1, ms / dur));
       upd["players/" + id + "/tt"] = num(P[id].tt) + ms;
     }
+    if (isFinal(S.q)) pts *= 2;
     upd["players/" + id + "/last"] = pts;
     upd["players/" + id + "/score"] = num(P[id].score) + pts;
   }
@@ -804,7 +852,7 @@ B.on("reactions", v => {
 });
 
 /* ---------- statistiques (écran animateur) ---------- */
-let CONT = {}, contOpen = false;
+let CONT = {}, contOpen = false, VOUCH = {};
 let RC = [0, 0, 0, 0, 0], rcLoaded = false, rcTimer = null, AALL = {}, NCONT = null, statsOpen = false;
 B.on("reactStats", v => { if (!rcLoaded) { rcLoaded = true; const o = v || {}; RC = RC.map((x, i) => num(o[i]) + x); paintTally(); } });
 function saveRC(){ clearTimeout(rcTimer); rcTimer = setTimeout(() => { const o = {}; RC.forEach((x, i) => o[i] = x); B.set("reactStats", o).catch(() => {}); }, 1200); }
@@ -824,6 +872,7 @@ function openStats(){
   if (!statsSubs) {
     statsSubs = true;
     B.on("answers", v => { AALL = v || {}; if (statsOpen) paintStats(); });
+    B.on("vouchers", v => { VOUCH = v || {}; if (statsOpen) paintStats(); });
   }
   paintStats();
 }
@@ -838,7 +887,7 @@ function paintStats(){
   const per = QUESTIONS.map((qq, qi) => {
     const a = AALL[qi] || AALL[String(qi)] || {}; const vals = Object.values(a);
     const ok = vals.filter(x => x && num(x.c) === qq.ok).length;
-    return {qi, n: vals.length, ok, pct: vals.length ? Math.round(ok / vals.length * 100) : 0};
+    return {qi, n: vals.length, ok, ko: vals.length - ok, pct: vals.length ? Math.round(ok / vals.length * 100) : 0};
   });
   const answered = new Set(); QUESTIONS.forEach((q, qi) => Object.keys(AALL[qi] || AALL[String(qi)] || {}).forEach(id => answered.add(id)));
   const played = per.filter(p => p.n > 0);
@@ -854,11 +903,19 @@ function paintStats(){
       <div class="kpi"><b>${answered.size}</b><span>ont répondu au moins une fois</span></div>
       <button type="button" class="kpi kbtn" data-a="contacts"><b>${contOpen && NCONT !== null ? NCONT : "🔒"}</b><span>contacts WhatsApp (avec accord) · ${contOpen ? "voir la liste ›" : "mot de passe requis"}</span></button>
       <div class="kpi"><b>${totR}</b><span>réactions envoyées</span></div>
+      <div class="kpi"><b>${Object.keys(VOUCH).length}</b><span>bons « Bienvenue » émis</span></div>
       <div class="kpi"><b>${played.length ? avg + " %" : "—"}</b><span>bonnes réponses en moyenne</span></div>
     </div>
     <div class="chart"><h3>Réactions de la salle</h3>${bars(REACTIONS.map((e, i) => ({label: e, v: RC[i], txt: RC[i] + (totR ? " · " + Math.round(RC[i] / totR * 100) + " %" : ""), col: cols[i]})), maxR, "em")}</div>
-    <div class="chart"><h3>Taux de bonnes réponses par question</h3>${bars(per.map(p => ({label: "Q" + (p.qi + 1) + " · " + esc(QUESTIONS[p.qi].q), v: p.pct, txt: p.n ? p.pct + " % · " + p.n + " rép." : "pas jouée", col: p.n && p.pct < 40 ? "#e0475b" : ""})), 100)}<p class="note">En rouge : les questions réussies par moins de 40 % des joueurs.</p></div>
+    <div class="chart"><h3>Bonnes et mauvaises réponses par question</h3>
+      <div class="sumbar" style="margin-bottom:10px"><div class="leg" style="font-size:15px"><span><b class="ok"></b>✓ bonnes réponses</span><span><b class="ko"></b>✗ mauvaises réponses</span></div></div>
+      ${per.map(p => `<div class="brow"><span class="bl">Q${p.qi + 1} · ${esc(QUESTIONS[p.qi].q)}</span><span class="bt" style="display:flex">${p.n ? `<i style="width:${p.ok / p.n * 100}%;background:#3fd28a;border-radius:0"></i><i style="width:${p.ko / p.n * 100}%;background:#ff4d5e;border-radius:0"></i>` : ""}</span><span class="bv">${p.n ? `✓ ${p.ok} · ✗ ${p.ko}` : "pas jouée"}</span></div>`).join("")}
+      <p class="note">Chaque barre montre la part de bonnes (vert) et de mauvaises (rouge) réponses parmi les joueurs qui ont répondu.</p></div>
     <div class="chart"><h3>Cadeaux choisis par les gagnants</h3>${top3.length ? top3.map((p, i) => { const l = P[p.id] && P[p.id].lot != null && lotsFor(i + 1).includes(num(P[p.id].lot)) ? LOTS[num(P[p.id].lot)] : "pas encore choisi"; return `<div class="brow"><span class="bl">${place(i + 1)} · ${esc(p.name)}</span><span class="bv" style="grid-column:2/4;text-align:left">${esc(l)}</span></div>`; }).join("") : `<p class="note">Pas encore de gagnants.</p>`}</div>
+    <details class="chart"><summary style="cursor:pointer;font:800 18px Montserrat,sans-serif">Codes des bons émis (pour l'accueil) · ${Object.keys(VOUCH).length}</summary>
+      <p class="note">${esc(BON.titre)} ${esc(BON.remise)} · ${esc(BON.validite)}. L'accueil vérifie ici que le code présenté existe. La liste est conservée après « Nouvelle partie ».</p>
+      ${Object.values(VOUCH).filter(v => v && v.code).sort((a, b) => String(a.name).localeCompare(String(b.name), "fr")).map(v => `<div class="brow"><span class="bl">${esc(v.name)}</span><span class="bv" style="grid-column:2/4;text-align:left">${esc(v.code)}</span></div>`).join("") || `<p class="note">Aucun bon émis pour l'instant : ils sont créés quand le podium final est révélé.</p>`}
+    </details>
     <p class="note">Les chiffres se mettent à jour en direct. Les contacts WhatsApp ne sont jamais affichés en détail ici : consultez-les dans Firebase.</p>
   </div>`;
 }
