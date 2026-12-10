@@ -413,7 +413,7 @@ function paintConn(){
 }
 
 /* ---------- état partagé ---------- */
-let isHost = location.hash === "#animateur";
+let isHost = /^#animateur/i.test(location.hash);
 let S = {phase: "lobby", q: 0}, P = {}, A = {}, unA = null, curQ = -1, loaded = false, lastKey = "", lastRevealed = -1, onlineSet = false;
 function hostOK(){
   if (DEMO) return LS.get("cmetvf-host") === "1";
@@ -490,7 +490,7 @@ function build(key, mine){
         <label class="consent"><input type="checkbox" id="ok">J'accepte que le CMET International me contacte sur WhatsApp pour ses offres et actualités. Je peux le refuser à tout moment.</label>
         <p id="joinerr" class="small" style="color:#ffb3b3;margin:0;min-height:0"></p>` : ""}
         <button class="btn">Je participe</button>
-        <p class="small muted" style="margin:0">Votre nom s'affichera sur l'écran de la salle. Votre numéro n'est jamais affiché.</p></form>`}
+        <p class="small muted" style="margin:0">Votre nom s'affichera sur l'écran de la salle.</p></form>`}
     </div>`;
   }
   const [role, phase] = key.split("|");
@@ -1150,7 +1150,7 @@ document.addEventListener("submit", e => {
   }
 });
 
-addEventListener("hashchange", () => { isHost = location.hash === "#animateur"; lastKey = ""; render(); });
+addEventListener("hashchange", () => { isHost = /^#animateur/i.test(location.hash); lastKey = ""; render(); });
 paintConn();
 render();
 }
