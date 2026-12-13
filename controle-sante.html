@@ -862,7 +862,20 @@ function delaiProchain(m){
   if ((m.imc && m.imc >= 25) || m.tourN >= 1) return {j: 90, r: 'suivi du poids'};
   return {j: 365, r: 'résultats normaux'};
 }
-let paiement = null;   // {mode, montant, le} une fois le paiement confirmé
+let paiement = null;   // paiement confirmé pour la personne en cours
+/* Journal de caisse : chaque paiement confirmé y est inscrit, même si la mesure n'est pas enregistrée */
+const CLE_PAIE = 'cmet-controle-sante-paiements-v1';
+let paiements = [];
+try { paiements = JSON.parse(localStorage.getItem(CLE_PAIE) || '[]'); } catch (e) {}
+const sauverPaie = () => { try { localStorage.setItem(CLE_PAIE, JSON.stringify(paiements)); } catch (e) {} };
+function nouveauPaiement(mode, montant, nom, mesureTs){
+  const p = {id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ts: Date.now(), le: new Date().toLocaleString('fr-FR'), mode, montant, nom: nom || '', mesureTs: mesureTs || null};
+  paiements.push(p); sauverPaie(); return p;
+}
+function annulerPaiement(p){ paiements = paiements.filter(x => x.id !== p.id); sauverPaie(); }
+function migrerPaiements(){
+  liste.forEach(m => { if (m.paiement && !m.paiement.id) { const p = {id: 'p' + (m.ts || Date.now()).toString(36) + 'm', ts: m.ts || Date.now(), le: m.paiement.le || m.date, mode: m.paiement.mode, montant: m.paiement.montant || 0, nom: m.nom || '', mesureTs: m.ts}; paiements.push(p); m.paiement = p; } });
+}
 function majPaie(){
   const m = dernier || {tarif: TARIF_NON_ABONNE};
   if (paiement) {
@@ -874,17 +887,17 @@ function majPaie(){
   }
 }
 function confirmerPaiement(){
-  if (paiement) { if (!confirm('Annuler la confirmation du paiement ?')) return; paiement = null; }
+  if (paiement) { if (!confirm('Annuler la confirmation du paiement ?')) return; annulerPaiement(paiement); paiement = null; }
   else {
     const m = calculer(), mode = $('modePaie').value;
     const montant = mode === 'Offert' ? 0 : m.tarif;
     if (!confirm(mode === 'Offert' ? 'Confirmer que ce bilan est offert (0 FCFA) ?' : `Confirmer l'encaissement de ${fcfa(montant)} en ${mode} ?`)) return;
-    paiement = {mode, montant, le: new Date().toLocaleString('fr-FR')};
+    paiement = nouveauPaiement(mode, montant, m.nom, tsCourant);
   }
   // si la mesure est déjà enregistrée, on met à jour son paiement
   const e = tsCourant && liste.find(x => x.ts === tsCourant);
-  if (e) { e.paiement = paiement; sauver(); afficherListe(); }
-  majPaie();
+  if (e) { e.paiement = paiement; sauver(); }
+  afficherListe(); majPaie();
 }
 function majTarifProchain(m){
   $('tarif').innerHTML = `Bilan imprimé : <b>${fcfa(m.tarif)}</b> (${m.abonne ? 'client abonné' : 'client non abonné'}) — à encaisser avant l'impression.`;
@@ -952,10 +965,11 @@ function afficherStats(){
   const der = [...ids].map(id => M.filter(m => m.clientId === id).sort((a, b) => (a.ts || 0) - (b.ts || 0)).at(-1));
   const pct = f => der.length ? Math.round(der.filter(f).length / der.length * 100) + ' %' : '—';
   const n = m => { if (!m.ta) return null; const [a, b] = m.ta.split('/').map(Number); return classeTA(a, b).n; };
-  const encaisse = M.filter(m => m.paiement).reduce((a, m) => a + (m.paiement.montant || 0), 0);
+  const P = paiements.filter(p => (p.ts || 0) >= debut);
+  const encaisse = P.reduce((a, p) => a + (p.montant || 0), 0);
   const nonPayes = M.filter(m => !m.paiement && m.tarif), aEncaisser = nonPayes.reduce((a, m) => a + m.tarif, 0);
-  const offerts = M.filter(m => m.paiement && m.paiement.mode === 'Offert').length;
-  const parMode = ['Espèces', 'Mobile Money', 'Carte bancaire'].map(k => [k, M.filter(m => m.paiement && m.paiement.mode === k).reduce((a, m) => a + m.paiement.montant, 0)]).filter(x => x[1]);
+  const offerts = P.filter(p => p.mode === 'Offert').length;
+  const parMode = ['Espèces', 'Mobile Money', 'Carte bancaire'].map(k => [k, P.filter(p => p.mode === k).reduce((a, p) => a + p.montant, 0)]).filter(x => x[1]);
   const auj = isoJ(new Date()), retard = clients.filter(c => c.prochain && c.prochain < auj).length;
   // bilans par mois (6 derniers mois)
   const mois = Array.from({length: 6}, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + k, 1); return {d, n: liste.filter(m => { const x = new Date(m.ts || 0); return x.getFullYear() === d.getFullYear() && x.getMonth() === d.getMonth(); }).length}; });
@@ -973,7 +987,9 @@ function afficherStats(){
   </div>
   <div class="barres">${mois.map(x => `<div style="height:${x.n / mx * 100}%"><i>${x.n}</i></div>`).join('')}</div>
   <div class="barres-l">${mois.map(x => `<span>${x.d.toLocaleDateString('fr-FR', {month: 'short'})}</span>`).join('')}</div>
-  <p class="avert">Pourcentages calculés sur la dernière mesure de chaque client de la période. « Encaissé » = paiements confirmés dans cet outil ; la caisse reste la référence comptable.</p>`;
+  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Journal des paiements de la période (${P.length})</summary>
+    ${P.length ? `<table><tr><th>Date</th><th>Client</th><th>Mode</th><th>Montant</th><th>Mesure</th></tr>${P.slice().reverse().map(p => `<tr><td>${esc(p.le)}</td><td>${esc(p.nom || '—')}</td><td>${esc(p.mode)}</td><td>${fcfa(p.montant || 0)}</td><td>${p.mesureTs ? 'enregistrée' : '<span class="apayer">non enregistrée</span>'}</td></tr>`).join('')}</table>` : '<p class="vide">Aucun paiement sur la période.</p>'}</details>
+  <p class="avert">Pourcentages calculés sur la dernière mesure de chaque client de la période. « Encaissé » = tous les paiements confirmés dans cet outil, même si la mesure n'a pas été enregistrée (voir le journal ci-dessus) ; la caisse reste la référence comptable.</p>`;
 }
 
 /* ==================== DOSSIERS CLIENTS ==================== */
@@ -1044,7 +1060,7 @@ function encaisserMesure(ts){
   const r = prompt(`Encaisser ${fcfa(e.tarif)} (${e.date}).\nMode de paiement : 1 = Espèces, 2 = Mobile Money, 3 = Carte bancaire, 4 = Offert`, '1');
   const mode = {1: 'Espèces', 2: 'Mobile Money', 3: 'Carte bancaire', 4: 'Offert'}[String(r).trim()];
   if (!mode) return;
-  e.paiement = {mode, montant: mode === 'Offert' ? 0 : e.tarif, le: new Date().toLocaleString('fr-FR')};
+  e.paiement = nouveauPaiement(mode, mode === 'Offert' ? 0 : e.tarif, e.nom, e.ts);
   sauver(); afficherListe(); if (dosId) ouvrirDossier(dosId);
 }
 function tableHist(h){
@@ -1210,7 +1226,7 @@ function envoyerWA(){
 function sauvegarder(){
   if (!liste.length) { alert('La liste est vide.'); return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({app: 'cmet-controle-sante', version: 2, date: new Date().toISOString(), clients, mesures: liste})], {type: 'application/json'}));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({app: 'cmet-controle-sante', version: 2, date: new Date().toISOString(), clients, mesures: liste, paiements})], {type: 'application/json'}));
   a.download = 'sauvegarde-controle-sante-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
 }
 function restaurer(inp){
@@ -1223,6 +1239,7 @@ function restaurer(inp){
       const cle = m => [m.date, normNom(m.nom), m.poids, m.ta].join('|');
       const deja = new Set(liste.map(cle)); let n = 0;
       (o.clients || []).forEach(c => { if (!clients.some(x => x.id === c.id)) clients.push(c); });
+      (o.paiements || []).forEach(p => { if (!paiements.some(x => x.id === p.id)) paiements.push(p); }); sauverPaie();
       o.mesures.forEach(m => { if (!deja.has(cle(m))) { liste.push(m); deja.add(cle(m)); n++; } });
       migrer(); sauver(); sauverClients(); afficherListe(); calculer();
       alert(n + ' mesure(s) ajoutée(s). Les mesures déjà présentes ont été ignorées.');
@@ -1255,6 +1272,7 @@ function enregistrer(){
   const cl = lierClient(m);
   try { if (m.praticien) localStorage.setItem('cmet-cs-praticien', m.praticien); } catch (e) {}
   liste.push({clientId: cl.id, email: m.email, atcd: m.atcd, traitement: m.traitement, praticien: m.praticien, abonne: m.abonne, tarif: m.tarif, paiement, prochain: $('prochain').value, naissance: m.naissance, date: new Date().toLocaleString('fr-FR'), ts: tsCourant, nom: m.nom, tel: m.tel, sexe: m.sexe, tour: m.tour, age: m.age, poids: m.poids, taille: m.taille, pouls: m.pouls, imc: m.imc, imcC: m.imcC, ta: m.ta, taC: m.taC, taMes: m.taMes, rtt: m.rtt, bras: m.bras, taG: m.taG, taD: m.taD, ecartS: m.ecartS});
+  if (paiement) { paiement.mesureTs = tsCourant; if (!paiement.nom) paiement.nom = m.nom; sauverPaie(); }
   sauver(); sauverClients(); afficherListe(); calculer();
   alert('Mesure enregistrée dans le dossier ' + cl.num + ' (' + (cl.nom || 'sans nom') + ').');
 }
@@ -1276,7 +1294,7 @@ function exporter(){
 }
 function vider(){
   if (!confirm('Effacer définitivement tous les dossiers et toutes les mesures de cet appareil ? Faites une sauvegarde complète avant.')) return;
-  liste = []; clients = []; sauver(); sauverClients(); afficherListe();
+  liste = []; clients = []; paiements = []; sauver(); sauverClients(); sauverPaie(); afficherListe();
 }
 
 /* ---- Fiche imprimée (A5) ---- */
@@ -1329,14 +1347,15 @@ function imprimer(){
   if (!paiement) {
     if (!confirm(`Le paiement n'est pas confirmé (${fcfa(m.tarif)}, ${m.abonne ? 'abonné' : 'non abonné'}).\n\nConfirmer maintenant l'encaissement en « ${$('modePaie').value} » puis imprimer ?`)) return;
     const mode = $('modePaie').value;
-    paiement = {mode, montant: mode === 'Offert' ? 0 : m.tarif, le: new Date().toLocaleString('fr-FR')};
-    const e = tsCourant && liste.find(x => x.ts === tsCourant); if (e) { e.paiement = paiement; sauver(); afficherListe(); }
+    paiement = nouveauPaiement(mode, mode === 'Offert' ? 0 : m.tarif, m.nom, tsCourant);
+    const e = tsCourant && liste.find(x => x.ts === tsCourant); if (e) { e.paiement = paiement; sauver(); }
+    afficherListe();
     majPaie();
   }
   imprimerHTML(ficheHTML(m));
 }
 function apercu(){ const m = calculer(); if (verifier(m)) ouvrirApercu(ficheHTML(m), 'fiche'); }
-migrer(); sauverClients(); sauver();
+migrer(); migrerPaiements(); sauverClients(); sauver(); sauverPaie();
 afficherListe(); calculer();
 
 
