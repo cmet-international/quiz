@@ -183,7 +183,9 @@
   table.ref td.pastille{width:14px;padding:0}
   table.ref tr.ici td{font-weight:700;background:#fff6dc}
   table.ref tr.ici td:last-child::after{content:"  ◀ vous";color:var(--bord)}
+  html.ui-en table.ref tr.ici td:last-child::after{content:"  ◀ you"}
   .en table.ref tr.ici td:last-child::after{content:"  ◀ you"}
+  html.ui-en .fr table.ref tr.ici td:last-child::after{content:"  ◀ vous"}
   .refnote{font-size:12px;color:#666;margin-top:6px;line-height:1.35}
   /* ---- Bouton Aa et panneau Affichage ---- */
   .btn-aa{font:inherit;font-weight:700;font-size:clamp(18px,2vw,24px);width:2.6em;height:2.1em;border-radius:12px;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;margin-left:.4em}
@@ -241,6 +243,8 @@
   .fiche-vue p{line-height:1.4}
   .fiche-vue .refs>div{margin-bottom:8px}
   .fiche-vue table.ref td,.fiche-vue table.ref th{font-size:12px;padding:3px 5px}
+  .pdf-hors{position:absolute;left:-10000px;top:0;width:190mm}
+  .pdf-zone{width:190mm;max-width:none!important;margin:0!important;padding:0 0 4mm!important;box-shadow:none!important;border-radius:0!important}
   .fiche-vue .pied{margin-top:16px;border-top:1px solid #999;padding-top:4px;font-size:10px;color:#444;line-height:1.35}
   .cl-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:10px}
   .cl{border:1px solid #d7e3e3;border-radius:12px;padding:12px;background:#fafcfc;cursor:pointer}
@@ -362,7 +366,7 @@
       <label class="cons"><input type="checkbox" id="abonne"> Client abonné au CMET</label>
       <div class="tarif" id="tarif"></div>
       <div class="paie" id="paie">
-        <select id="modePaie" aria-label="Mode de paiement"><option>Espèces</option><option>Mobile Money</option><option>Carte bancaire</option><option value="Offert">Offert (gratuit)</option></select>
+        <select id="modePaie" aria-label="Mode de paiement"><option value="Espèces">Espèces</option><option value="Mobile Money">Mobile Money</option><option value="Carte bancaire">Carte bancaire</option><option value="Offert">Offert (gratuit)</option></select>
         <button type="button" id="bPaye" onclick="confirmerPaiement()">✅ Confirmer le paiement</button>
         <span id="etatPaie"></span>
       </div>
@@ -373,6 +377,7 @@
         <button class="b2" onclick="imprimer()">🖨 Imprimer</button>
         <button class="b5" onclick="envoyerWA()">WhatsApp</button>
         <button class="b5" style="background:#1f5fa8" onclick="envoyerEmail()">✉ E-mail</button>
+        <button class="b5" id="bPDF" style="background:#7a1f2b" onclick="envoyerPDF()">📄 Envoyer en PDF</button>
         <button class="b4" onclick="courrier()">📄 Courrier au médecin</button>
         <button class="b3" onclick="nouveau()">Nouvelle personne</button>
       </div>
@@ -447,6 +452,14 @@
   <div class="dos" id="dos"></div>
 </div>
 
+<div class="aff-fond" id="vPDF" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="aff" role="dialog">
+    <h3>📄 PDF prêt</h3>
+    <div class="p">Touchez le bouton pour choisir WhatsApp, l'e-mail ou une autre application.</div>
+    <button class="fermer" style="background:var(--teal);color:#fff" onclick="partagerPDF(false)">📤 Partager le PDF</button>
+    <button class="fermer" onclick="$('vPDF').classList.remove('on')">Fermer</button>
+  </div>
+</div>
 <div class="aff-fond" id="affFond" onclick="if(event.target===this)fermerAff()">
   <div class="aff" role="dialog" aria-labelledby="affT">
     <h3 id="affT">Affichage</h3>
@@ -462,6 +475,11 @@
       <button data-t="normal" onclick="choixTaille('normal')">Normal</button>
       <button data-t="grand" onclick="choixTaille('grand')" style="font-size:20px">Grand</button>
       <button data-t="tgrand" onclick="choixTaille('tgrand')" style="font-size:23px">Très grand</button>
+    </div>
+    <div class="t">Langue du logiciel</div>
+    <div class="g" id="gLangue" data-notr>
+      <button data-l="fr" onclick="choixLangueUI('fr')">🇫🇷 Français</button>
+      <button data-l="en" onclick="choixLangueUI('en')">🇬🇧 English</button>
     </div>
     <button class="fermer" onclick="fermerAff(); changerCode()">🔑 Changer le code d'accès</button>
     <button class="fermer" onclick="fermerAff()">Fermer</button>
@@ -490,6 +508,89 @@ const atcdNom = k => LG === 'en' ? (ATCD_EN[k] || k) : (ATCD_NOMS[k] || k);
 function enLangue(lang, f){ const old = LG; LG = lang === 'en' ? 'en' : 'fr'; try { return f(); } finally { LG = old; } }
 const dateDoc = () => new Date().toLocaleDateString(LG === 'en' ? 'en-GB' : 'fr-FR');
 const fmt = (x, d=1) => LG === 'en' ? x.toFixed(d) : x.toFixed(d).replace('.', ',');
+/* ---- Langue du logiciel (écran du praticien) : traduction de l'interface ---- */
+const UI_LG = (() => { try { return JSON.parse(localStorage.getItem('cmet-affichage-v1') || '{}').ui === 'en' ? 'en' : 'fr'; } catch (e) { return 'fr'; } })();
+document.documentElement.lang = UI_LG;
+if (UI_LG === 'en') document.documentElement.classList.add('ui-en');
+const UI_EN = {"📄 Envoyer en PDF": "📄 Send as PDF", "Préparation du PDF…": "Preparing PDF…", "📄 PDF prêt": "📄 PDF ready", "Touchez le bouton pour choisir WhatsApp, l'e-mail ou une autre application.": "Tap the button to choose WhatsApp, email or another app.", "📤 Partager le PDF": "📤 Share the PDF", "Le module PDF n'a pas pu être chargé. Connectez la tablette à internet une première fois, puis réessayez (ensuite il fonctionnera aussi sans internet).": "The PDF module could not be loaded. Connect the tablet to the internet once, then try again (after that it also works offline).", "Le PDF n'a pas pu être créé sur cet appareil. Utilisez « Imprimer » puis « Enregistrer au format PDF ».": "The PDF could not be created on this device. Use “Print” then “Save as PDF”.", "Contrôle IMC et tension – CMET International": "BMI & blood pressure check – CMET International", "Centre de massothérapie, de médecine complémentaire et de remise en forme": "Massage therapy, complementary medicine and fitness centre", "⛶ Plein écran": "⛶ Full screen", "⏻ Quitter": "⏻ Quit", "Aa": "Aa", "Contrôle": "Check", "IMC": "BMI", "et": "and", "tension": "blood pressure", "Outil du praticien · Bilan corporel": "Practitioner tool · Body check", "1. Mesures": "1. Measurements", "2. Résultats": "2. Results", "3. Conseils personnalisés": "3. Personalised advice", "4. Dossiers clients": "4. Client files", "5. Tableau de bord": "5. Dashboard", "Nom et prénom": "Full name", "(facultatif)": "(optional)", "Numéro WhatsApp": "WhatsApp number", "(facultatif, pour envoyer la fiche et retrouver le suivi)": "(optional, to send the report and find the follow-up)", "E-mail": "Email", "(facultatif, pour envoyer la fiche)": "(optional, to send the report)", "Langue du client": "Client's language", "(fiche, PDF, WhatsApp, e-mail, rappels)": "(report, PDF, WhatsApp, email, reminders)", "🇫🇷 Français": "🇫🇷 French (français)", "🇬🇧 English (anglais)": "🇬🇧 English", "Sexe": "Sex", "Femme": "Female", "Homme": "Male", "Date de naissance": "Date of birth", "(calcule l'âge)": "(calculates age)", "Âge": "Age", "(ans)": "(years)", "Pouls": "Pulse", "(battements/min, facultatif)": "(beats/min, optional)", "Poids": "Weight", "(kg)": "(kg)", "Taille": "Height", "(cm)": "(cm)", "Tension artérielle": "Blood pressure", "(1 à 4 mesures, personne assise au repos, à 1 ou 2 minutes d'intervalle. À la première visite, mesurez les deux bras.)": "(1 to 4 readings, person seated at rest, 1 to 2 minutes apart. At the first visit, measure both arms.)", "Bras": "Arm", "Systolique (haut)": "Systolic (top)", "Diastolique (bas)": "Diastolic (bottom)", "Gauche": "Left", "Droit": "Right", "Tour de taille": "Waist circumference", "(cm, facultatif, mesuré au niveau du nombril)": "(cm, optional, measured at navel level)", "Vous pouvez saisir la tension en mmHg (ex. 120 et 80) ou en cmHg (ex. 12 et 8) : la conversion est automatique.": "You can enter blood pressure in mmHg (e.g. 120 and 80) or cmHg (e.g. 12 and 8): conversion is automatic.", "Antécédents connus": "Known medical history", "(diagnostiqués par un médecin, déclarés par la personne)": "(diagnosed by a doctor, reported by the person)", "Traitement en cours": "Current treatment", "Autres antécédents": "Other history", "Prochain contrôle": "Next check-up", "(proposé selon les résultats, modifiable)": "(suggested from the results, editable)", "Praticien": "Practitioner", "(qui réalise la mesure)": "(who takes the measurement)", "Client abonné au CMET": "CMET subscriber", "Bilan imprimé :": "Printed report:", "(client abonné) — à encaisser avant l'impression.": "(subscriber) — to be collected before printing.", "(client non abonné) — à encaisser avant l'impression.": "(non-subscriber) — to be collected before printing.", "Espèces": "Cash", "Mobile Money": "Mobile Money", "Carte bancaire": "Bank card", "Offert (gratuit)": "Free (no charge)", "✅ Confirmer le paiement": "✅ Confirm payment", "Annuler": "Cancel", "Non encaissé": "Not collected", "✔ Bilan offert": "✔ Free report", "La personne accepte que ses mesures soient enregistrées sur cet appareil pour son suivi au CMET.": "The person agrees to their measurements being stored on this device for their follow-up at CMET.", "Enregistrer": "Save", "👁 Voir avant impression": "👁 Print preview", "🖨 Imprimer": "🖨 Print", "WhatsApp": "WhatsApp", "✉ E-mail": "✉ Email", "📄 Courrier au médecin": "📄 Letter to doctor", "Nouvelle personne": "New person", "Saisissez le poids et la taille": "Enter weight and height", "Saisissez au moins une mesure (les deux chiffres)": "Enter at least one reading (both numbers)", "Valeurs à vérifier": "Values to check", "Dans chaque mesure, le chiffre du haut doit être plus grand que celui du bas.": "In each reading, the top number must be higher than the bottom one.", "Classification adulte non applicable": "Adult classification not applicable", "Avant 18 ans, l'IMC s'interprète avec les courbes de croissance selon l'âge et le sexe.": "Under 18, BMI is interpreted with growth charts by age and sex.", "L'IMC ne tient pas compte de la masse musculaire ; il ne s'applique pas à la femme enceinte.": "BMI does not take muscle mass into account; it does not apply to pregnant women.", "dans la fourchette": "within the range", "Valeurs saisies en cmHg converties en mmHg (1 cmHg = 10 mmHg).": "Values entered in cmHg converted to mmHg (1 cmHg = 10 mmHg).", "Une seule mesure sur ce bras : si elle est anormale, refaites-en une ou deux après 1 à 2 minutes.": "Only one reading on this arm: if abnormal, take one or two more after 1 to 2 minutes.", "Bras gauche :": "Left arm:", "· Bras droit :": "· Right arm:", "Écart entre les bras :": "Difference between arms:", "mmHg (systolique) ·": "mmHg (systolic) ·", "mmHg (diastolique)": "mmHg (diastolic)", "Bras retenu :": "Arm used:", ", celui dont la tension est la plus élevée. Utilisez ce bras pour les prochaines mesures.": ", the one with the higher pressure. Use this arm for future readings.", "gauche": "left", "droit": "right", "Bras gauche. Lors de la première visite, mesurez aussi l'autre bras.": "Left arm. At the first visit, also measure the other arm.", "Bras droit. Lors de la première visite, mesurez aussi l'autre bras.": "Right arm. At the first visit, also measure the other arm.", "Systolique (chiffre du haut), en mmHg": "Systolic (top number), in mmHg", "Diastolique (chiffre du bas), en mmHg": "Diastolic (bottom number), in mmHg", "Indiquez le sexe pour interpréter le tour de taille.": "Enter the sex to interpret waist circumference.", "Rapport tour de taille / taille :": "Waist-to-height ratio:", "(0,5 ou plus : à surveiller)": "(0.5 or more: to monitor)", "(sous 0,5 : bon repère)": "(below 0.5: good benchmark)", ". Repère courant : garder son tour de taille sous la moitié de sa taille.": ". Common benchmark: keep your waist below half your height.", "(sous 0,5 : bon repère). Repère courant : garder son tour de taille sous la moitié de sa taille.": "(below 0.5: good benchmark). Common benchmark: keep your waist below half your height.", "Important :": "Important:", "ces résultats sont un repère, pas un diagnostic. Une seule mesure de tension ne suffit pas à affirmer une hypertension : elle doit être confirmée par des mesures répétées. En cas de valeur anormale, orienter la personne vers un médecin.": "these results are a guide, not a diagnosis. A single blood pressure reading is not enough to confirm hypertension: it must be confirmed by repeated readings. If a value is abnormal, refer the person to a doctor.", "Repères : IMC et tour de taille selon l'OMS (adultes de 18 ans et plus ; les seuils de l'IMC sont les mêmes pour les femmes et les hommes). Tension selon la classification de la Société européenne d'hypertension (ESH, 2023), qui reprend celle de 2018.": "References: BMI and waist circumference according to WHO (adults aged 18 and over; BMI thresholds are the same for women and men). Blood pressure according to the European Society of Hypertension classification (ESH, 2023), which keeps the 2018 one.", "Tableaux de référence": "Reference tables", "Dernière visite le": "Last visit on", "Voir tout l'historique": "See full history", "ouvrir": "open", "Aucun dossier pour le moment. Un dossier est créé automatiquement au premier enregistrement.": "No files yet. A file is created automatically at the first save.", "Aucun client ne correspond à la recherche.": "No client matches the search.", "Toutes les mesures": "All measurements", "Aucune mesure enregistrée.": "No measurements saved.", "Date": "Date", "Nom": "Name", "Poids / taille": "Weight / height", "Tension": "Blood pressure", "Télécharger (fichier CSV)": "Download (CSV file)", "Sauvegarde complète": "Full backup", "Restaurer une sauvegarde": "Restore a backup", "Tout effacer": "Erase everything", "Ces données de santé restent uniquement sur cet appareil. Faites une « sauvegarde complète » régulièrement : elle permet de retrouver le suivi en cas de panne, ou de le transférer sur une autre tablette avec « Restaurer ». Gardez ce fichier en lieu sûr.": "This health data stays only on this device. Make a “full backup” regularly: it lets you recover the follow-up after a breakdown, or move it to another tablet with “Restore”. Keep this file somewhere safe.", "Rappel WhatsApp": "WhatsApp reminder", "Dossier": "File", "en retard": "overdue", "Ce mois": "This month", "3 derniers mois": "Last 3 months", "Cette année": "This year", "Tout": "All", "bilans réalisés": "checks carried out", "avec une tension élevée (grade 1 ou plus)": "with high blood pressure (grade 1 or above)", "en surpoids ou obésité (IMC ≥ 25)": "overweight or obese (BMI ≥ 25)", "avec au moins un antécédent": "with at least one medical history item", "encaissé": "collected", "bilan offert": "free report", "bilans offerts": "free reports", "contrôles en retard": "overdue check-ups", "Aucun paiement sur la période.": "No payments in this period.", "Client": "Client", "Montant": "Amount", "Mode": "Method", "Mesure": "Measurement", "enregistrée": "saved", "non enregistrée": "not saved", "Paiement": "Payment", "Encaisser": "Collect", "Pourcentages calculés sur la dernière mesure de chaque client de la période. « Encaissé » = tous les paiements confirmés dans cet outil, même si la mesure n'a pas été enregistrée (voir le journal ci-dessus) ; la caisse reste la référence comptable.": "Percentages are based on each client's last measurement in the period. “Collected” = all payments confirmed in this tool, even if the measurement was not saved (see the log above); the cash register remains the accounting reference.", "Pourcentages calculés sur la dernière mesure de chaque client de la période. « Encaissé » = paiements confirmés dans cet outil ; la caisse reste la référence comptable.": "Percentages are based on each client's last measurement in the period. “Collected” = payments confirmed in this tool; the cash register remains the accounting reference.", "➕ Nouvelle mesure": "➕ New measurement", "Supprimer": "Delete", "Fermer": "Close", "Fermer l'aperçu": "Close preview", "Identité et contacts": "Identity and contacts", "Langue": "Language", "Français": "French", "English": "English", "Abonné": "Subscriber", "Non": "No", "Oui": "Yes", "—": "—", "Âge (dernière visite)": "Age (last visit)", "Taille (cm)": "Height (cm)", "Aucun antécédent déclaré": "No medical history declared", "Traitement :": "Treatment:", "Autres :": "Other:", "Pour modifier les antécédents, faites une nouvelle mesure : ils seront mis à jour dans le dossier.": "To change the medical history, take a new measurement: the file will be updated.", "🎯 Objectifs": "🎯 Goals", "Poids cible (kg)": "Target weight (kg)", "Tour de taille cible (cm)": "Target waist (cm)", "Notes du praticien": "Practitioner's notes", "Historique des mesures": "Measurement history", "Les modifications d'identité et les notes sont enregistrées automatiquement.": "Changes to identity and notes are saved automatically.", "Poids (kg)": "Weight (kg)", "Tension (mmHg)": "Blood pressure (mmHg)", "Tour de taille (cm)": "Waist circumference (cm)", "Tour": "Waist", "● Systolique": "● Systolic", "● Diastolique": "● Diastolic", "Systolique": "Systolic", "Diastolique": "Diastolic", "Catégorie": "Category", "objectif atteint 🎉": "goal reached 🎉", "· objectif atteint 🎉": "· goal reached 🎉", " · objectif atteint 🎉": " · goal reached 🎉", "Affichage": "Display", "Réglage propre à cet appareil.": "Setting for this device only.", "Mode de l'écran": "Screen mode", "☀️ Jour": "☀️ Day", "🌙 Nuit": "🌙 Night", "⚙️ Auto (comme le téléphone)": "⚙️ Auto (like the phone)", "Taille du texte": "Text size", "Normal": "Normal", "Grand": "Large", "Très grand": "Extra large", "🔑 Changer le code d'accès": "🔑 Change access code", "Langue du logiciel": "Software language", "Créez votre code d'accès": "Create your access code", "Confirmez le code": "Confirm the code", "Entrez votre code": "Enter your code", "Entrez le code actuel": "Enter the current code", "Nouveau code": "New code", "Confirmez le nouveau code": "Confirm the new code", "4 à 8 chiffres, à garder secret": "4 to 8 digits, keep it secret", "Code incorrect.": "Incorrect code.", "Le code doit avoir au moins 4 chiffres.": "The code must have at least 4 digits.", "Les deux codes sont différents. Recommencez.": "The two codes do not match. Try again.", "Code oublié ?": "Forgotten code?", "Outil verrouillé. Vous pouvez fermer l'onglet ou l'application.": "Tool locked. You can close the tab or the app.", "Code d'accès": "Access code", "Au moins 2 visites sont nécessaires pour tracer la courbe.": "At least 2 visits are needed to draw the curve.", "Précautions pour le praticien": "Precautions for the practitioner", "Affichage : mode jour ou nuit, taille du texte": "Display: day or night mode, text size", "Antécédents signalés, objectifs, soins suivis au CMET…": "Reported history, goals, treatments followed at CMET…", "Effacer": "Delete", "Mode de paiement": "Payment method", "Quitter": "Quit", "Valider": "Confirm", "Verrouiller": "Lock", "nom@exemple.com": "name@example.com", "🔍 Rechercher un client : nom, numéro de dossier ou téléphone": "🔍 Search for a client: name, file number or phone", "Anticoagulant / coagulation :": "Anticoagulant / clotting:", "Antécédent d'AVC :": "History of stroke:", "Asthme :": "Asthma:", "Cancer :": "Cancer:", "Diabète :": "Diabetes:", "Douleurs articulaires ou du dos :": "Joint or back pain:", "Grossesse :": "Pregnancy:", "Maladie cardiaque :": "Heart disease:", "Maladie rénale :": "Kidney disease:", "Ostéoporose :": "Osteoporosis:", "Pacemaker / défibrillateur :": "Pacemaker / defibrillator:", "Varices / phlébite :": "Varicose veins / phlebitis:", "Épilepsie :": "Epilepsy:", "pressions douces ; éviter ventouses, madérothérapie et massages appuyés (risque d'hématomes).": "gentle pressure; avoid cupping, maderotherapy and deep massage (risk of bruising).", "pressions douces ; signes d'un nouvel AVC (visage déformé, bras faible, trouble de la parole) : appeler le SAMU (185) immédiatement.": "gentle pressure; signs of a new stroke (drooping face, weak arm, speech problems): call SAMU (185) immediately.", "inhalateur de secours à portée de main ; éviter parfums, huiles essentielles et encens forts.": "reliever inhaler within reach; avoid strong perfumes, essential oils and incense.", "accord de l'équipe médicale avant tout soin ; aucune technologie sur la zone concernée.": "medical team's approval before any treatment; no technology on the affected area.", "vérifier la sensibilité des pieds ; prudence avec la chaleur et les pressions fortes sur les pieds ; avoir du sucre à disposition en cas d'hypoglycémie (sueurs, tremblements, malaise).": "check foot sensitivity; caution with heat and strong pressure on the feet; keep sugar available in case of hypoglycaemia (sweating, shaking, faintness).", "adapter les positions ; pas de mobilisation forcée d'une zone douloureuse ou inflammatoire.": "adapt positions; no forced mobilisation of a painful or inflamed area.", "pas de technologies minceur ni d'électrostimulation (EMS, lipocavitation, lipolaser, radiofréquence, ondes de choc, Emsella) ; uniquement un massage adapté à la grossesse, avec l'accord du médecin ou de la sage-femme ; éviter la position allongée sur le dos prolongée en fin de grossesse.": "no slimming technologies or electrostimulation (EMS, lipocavitation, lipolaser, radiofrequency, shockwave, Emsella); only pregnancy-adapted massage, with the doctor's or midwife's approval; avoid lying on the back for long in late pregnancy.", "éviter les efforts intenses et la chaleur forte ; arrêter la séance en cas d'essoufflement, de douleur à la poitrine ou de malaise (SAMU : 185).": "avoid intense effort and strong heat; stop the session in case of breathlessness, chest pain or faintness (SAMU: 185).", "prudence avec les soins chauffants et le risque de déshydratation ; avis médical pour la rééducation.": "caution with heat treatments and the risk of dehydration; medical advice for rehabilitation.", "pressions modérées, aucune manipulation brusque ; attention aux transferts (risque de chute).": "moderate pressure, no abrupt manipulation; take care with transfers (risk of falling).", "pas d'appareils électriques ou électromagnétiques (EMS, électrostimulation, thérapie Tecar, radiofréquence, fauteuil Emsella) ; pour les autres appareils, vérifier la notice du fabricant.": "no electrical or electromagnetic devices (EMS, electrostimulation, Tecar therapy, radiofrequency, Emsella chair); for other devices, check the manufacturer's instructions.", "ne pas masser en appuyant sur les varices ; mollet douloureux, gonflé et chaud : pas de massage des jambes et avis médical urgent.": "do not massage with pressure on varicose veins; painful, swollen and warm calf: no leg massage and urgent medical advice.", "éviter les lumières clignotantes ; ne pas laisser la personne seule dans la capsule ou un appareil fermé.": "avoid flashing lights; do not leave the person alone in the capsule or an enclosed device.", "En cas de doute, demander l'avis du médecin traitant avant le soin. Contre-indications des appareils : se référer à la notice du fabricant.": "If in doubt, ask the person's doctor before treatment. Device contraindications: refer to the manufacturer's instructions.", "Tension très élevée aujourd'hui : reporter les soins intenses ou chauffants et orienter vers un médecin.": "Very high blood pressure today: postpone intense or heat treatments and refer to a doctor.", "Aucune adresse e-mail saisie. Ouvrir quand même la messagerie (vous saisirez l'adresse) ?": "No email address entered. Open the mail app anyway (you will enter the address)?", "Aucune adresse e-mail dans le dossier. Ouvrir quand même la messagerie ?": "No email address in the file. Open the mail app anyway?", "Cochez la case d'accord de la personne avant d'enregistrer. Sans accord, vous pouvez seulement imprimer la fiche.": "Tick the person's consent box before saving. Without consent, you can only print the report.", "Effacer définitivement tous les dossiers et toutes les mesures de cet appareil ? Faites une sauvegarde complète avant.": "Permanently erase all files and measurements on this device? Make a full backup first.", "Quitter l'outil ? Les mesures non enregistrées seront perdues.": "Quit the tool? Unsaved measurements will be lost.", "Saisissez au moins le poids et la taille, ou la tension.": "Enter at least weight and height, or blood pressure.", "Ce fichier n'est pas une sauvegarde valide de cet outil.": "This file is not a valid backup for this tool.", "Indiquez le numéro WhatsApp de la personne (ex. 07 00 00 00 00).": "Enter the person's WhatsApp number (e.g. 07 00 00 00 00).", "La liste est vide.": "The list is empty.", "Code d'accès créé. Notez-le en lieu sûr : il ne peut pas être récupéré.": "Access code created. Write it down somewhere safe: it cannot be recovered.", "Code modifié.": "Code changed.", "Annuler la confirmation du paiement ?": "Cancel the payment confirmation?", "Cette mesure est déjà enregistrée. Enregistrer une seconde fois ?": "This measurement is already saved. Save it a second time?", "Confirmer que ce bilan est offert (0 FCFA) ?": "Confirm that this report is free (0 FCFA)?", "Le code ne peut pas être récupéré. La seule solution est de tout réinitialiser : TOUS les dossiers et mesures de cet appareil seront effacés (vous pourrez ensuite restaurer une sauvegarde).\n\nPour confirmer, tapez EFFACER :": "The code cannot be recovered. The only solution is to reset everything: ALL files and measurements on this device will be erased (you can then restore a backup).\n\nTo confirm, type EFFACER:", "La langue du logiciel va changer. Les mesures en cours non enregistrées seront perdues. Continuer ?": "The software language will change. Unsaved measurements in progress will be lost. Continue?", "Diabète": "Diabetes", "Hypertension": "Hypertension", "Maladie cardiaque": "Heart disease", "Pacemaker / défibrillateur": "Pacemaker / defibrillator", "Antécédent d'AVC": "History of stroke", "Asthme": "Asthma", "Maladie rénale": "Kidney disease", "Grossesse en cours": "Current pregnancy", "Anticoagulant / trouble de la coagulation": "Anticoagulant / clotting disorder", "Varices / antécédent de phlébite": "Varicose veins / history of phlebitis", "Ostéoporose": "Osteoporosis", "Arthrose / douleurs articulaires": "Osteoarthritis / joint pain", "Mal de dos chronique": "Chronic back pain", "Épilepsie": "Epilepsy", "Cancer (en cours ou récent)": "Cancer (current or recent)", "kg": "kg", "cm": "cm", "mmHg": "mmHg", "kg/m²": "kg/m²", "IMC (kg/m²)": "BMI (kg/m²)", "Sexe / âge": "Sex / age", "Tension : —": "Blood pressure: —", "Tension basse*": "Low blood pressure*", "OMS, risque de complications liées au poids. Sexe concerné par la mesure : femme.": "WHO, risk of weight-related complications. Sex used for the measurement: female.", "OMS, risque de complications liées au poids. Sexe concerné par la mesure : homme.": "WHO, risk of weight-related complications. Sex used for the measurement: male.", "OMS, risque de complications liées au poids. Sexe concerné par la mesure : non indiqué.": "WHO, risk of weight-related complications. Sex used for the measurement: not specified.", "⚠ IMC bas : conseiller un avis médical.": "⚠ Low BMI: advise a medical opinion.", "⚠ IMC élevé : un suivi médical est conseillé, en complément d'un programme d'activité adapté.": "⚠ High BMI: medical follow-up is advised, alongside a suitable activity programme.", "⚠ Tension basse : si la personne se sent mal (vertiges, malaise), l'allonger et demander un avis médical.": "⚠ Low blood pressure: if the person feels unwell (dizziness, faintness), lay them down and seek medical advice.", "⚠ Tension élevée sur cette mesure : reprendre la mesure après quelques minutes de repos assis, et conseiller un contrôle chez un médecin.": "⚠ High blood pressure on this reading: repeat after a few minutes seated at rest, and advise a check with a doctor.", "CMET International": "CMET International"};
+const UI_PAT = {"# FCFA": "#1 FCFA", "# cm": "#1 cm", "# cm et plus": "#1 cm and above", "# et plus": "#1 and above", "# kg": "#1 kg", "# kg / # cm": "#1 kg / #2 cm", "# kg au-dessus": "#1 kg above", "# kg en dessous": "#1 kg below", "# visite · dernière le #/#/#": "#1 visit · last on #2/#3/#4", "# visites · dernière le #/#/#": "#1 visits · last on #2/#3/#4", "# à #": "#1 to #2", "# à # cm": "#1 to #2 cm", "# à # kg": "#1 to #2 kg", "(+# cm)": "(+#1 cm)", "(+# kg)": "(+#1 kg)", "(−# cm)": "(−#1 cm)", "(−# kg)": "(−#1 kg)", "(proposition : # an, résultats normaux ; modifiable)": "(suggested: #1 year, normal results; editable)", "(proposition : # mois, IMC élevé ; modifiable)": "(suggested: #1 months, high BMI; editable)", "(proposition : # mois, antécédents ; modifiable)": "(suggested: #1 months, medical history; editable)", "(proposition : # mois, tension normale haute ; modifiable)": "(suggested: #1 months, high-normal blood pressure; editable)", "(proposition : # mois, tension élevée ; modifiable)": "(suggested: #1 months, high blood pressure; editable)", ": # → # kg (cible # kg) ·": ": #1 → #2 kg (target #3 kg) ·", "Bras de la mesure #": "Arm for reading #1", "CMET-#": "CMET-#1", "Calcul : # kg ÷ (# m × # m)": "Calculation: #1 kg ÷ (#2 m × #3 m)", "Dossier CMET-# · créé le #/#/#": "File CMET-#1 · created on #2/#3/#4", "En mmHg. ESH # (identique à ESC/ESH #) : la catégorie retenue est la plus élevée des deux chiffres. *Tension basse : repère courant, hors classification ESH.": "In mmHg. ESH #1 (same as ESC/ESH #2): the category used is the higher of the two numbers. *Low blood pressure: common benchmark, not part of the ESH classification.", "F · #": "F · #1", "H · #": "M · #1", "Hypertension de grade # (légère) · systolique isolée": "Grade #1 hypertension (mild) · isolated systolic", "Hypertension de grade # (modérée) · systolique isolée": "Grade #1 hypertension (moderate) · isolated systolic", "Hypertension de grade # (sévère) · systolique isolée": "Grade #1 hypertension (severe) · isolated systolic", "Hypertension grade #": "Hypertension grade #1", "IMC #": "BMI #1", "IMC # · Tension #/#": "BMI #1 · BP #2/#3", "IMC # · Tension —": "BMI #1 · BP —", "Tension #/#": "BP #1/#2", "IMC : # → #": "BMI: #1 → #2", "IMC : # → # (stable)": "BMI: #1 → #2 (stable)", "Journal des paiements de la période (#)": "Payment log for the period (#1)", "Mesure #": "Reading #1", "OMS, adultes de # ans et plus, mêmes seuils pour les femmes et les hommes. IMC = poids (kg) ÷ taille² (m).": "WHO, adults aged #1 and over, same thresholds for women and men. BMI = weight (kg) ÷ height² (m).", "Poids : # kg → # kg": "Weight: #1 kg → #2 kg", "Poids : # kg → # kg (stable)": "Weight: #1 kg → #2 kg (stable)", "Poids : # → # kg (+# kg)": "Weight: #1 → #2 kg (+#3 kg)", "Poids : # → # kg (−# kg)": "Weight: #1 → #2 kg (−#3 kg)", "Poids correspondant à un IMC normal pour # m :": "Weight corresponding to a normal BMI for #1 m:", "Seuils pour une femme : # et # cm.": "Thresholds for a woman: #1 and #2 cm.", "Seuils pour un homme : # et # cm.": "Thresholds for a man: #1 and #2 cm.", "Suivi : # visites": "Follow-up: #1 visits", "Suivi : # visite": "Follow-up: #1 visit", "Tension : #/#": "Blood pressure: #1/#2", "Tension : #/# → #/#": "Blood pressure: #1/#2 → #3/#4", "Tension : #/# → #/# mmHg": "Blood pressure: #1/#2 → #3/#4 mmHg", "Tour de taille : # cm": "Waist: #1 cm", "Tour de taille : # cm → # cm": "Waist: #1 cm → #2 cm", "Tour de taille : # cm → # cm (stable)": "Waist: #1 cm → #2 cm (stable)", "Tour de taille : # → # cm": "Waist: #1 → #2 cm", "clients vus, dont # nouveau": "clients seen, including #1 new", "clients vus, dont # nouveaux": "clients seen, including #1 new", "depuis le #/#/#": "since #1/#2/#3", "et moins de #": "and below #1", "et/ou # et plus": "and/or #1 and above", "et/ou # à #": "and/or #1 to #2", "l'activité physique se fait selon l'avis du cardiologue, idéalement dans un programme de réadaptation ; appeler le SAMU (#) en cas de douleur dans la poitrine, d'essoufflement inhabituel ou de malaise.": "physical activity should follow the cardiologist's advice, ideally in a rehabilitation programme; call SAMU (#1) in case of chest pain, unusual breathlessness or faintness.", "moins de #": "below #1", "moins de # cm": "below #1 cm", "ou moins de #": "or below #1", "suivre la rééducation et le traitement ; urgence (SAMU #) si le visage se déforme, si un bras ou une jambe faiblit, ou si la parole devient difficile.": "follow your rehabilitation and treatment; emergency (SAMU #1) if the face droops, an arm or leg weakens, or speech becomes difficult.", "· encore # kg": "· #1 kg to go", "· prévu le #/#/#": "· due on #1/#2/#3", "à encaisser (# bilan non payé)": "to collect (#1 unpaid report)", "à encaisser (# bilans non payés)": "to collect (#1 unpaid reports)", "⚠ Pouls à #/min, en dehors de la plage habituelle au repos (# à #) : reprendre la mesure au calme.": "⚠ Pulse at #1/min, outside the usual resting range (#2 to #3): repeat the measurement in calm conditions.", "⚠ Tension très élevée (grade #) : conseiller une consultation médicale rapide. En cas de douleur thoracique, maux de tête intenses, troubles de la vue ou de la parole, appeler les urgences.": "⚠ Very high blood pressure (grade #1): advise a prompt medical consultation. In case of chest pain, severe headache, vision or speech problems, call emergency services.", "⚠ Écart de # mmHg entre les deux bras (systolique) : refaire les mesures. Si l'écart se confirme, en parler à un médecin.": "⚠ Difference of #1 mmHg between the two arms (systolic): repeat the readings. If confirmed, refer to a doctor.", "📈 Suivi : # mesure précédente": "📈 Follow-up: #1 previous measurement", "📈 Suivi : # mesure précédente · dossier CMET-#": "📈 Follow-up: #1 previous measurement · file CMET-#2", "📈 Suivi : # mesures précédentes": "📈 Follow-up: #1 previous measurements", "📈 Suivi : # mesures précédentes · dossier CMET-#": "📈 Follow-up: #1 previous measurements · file CMET-#2", "📈 Évolution depuis la première visite (#/#/#)": "📈 Progress since the first visit (#1/#2/#3)", "🔔 Contrôles à prévoir (retard ou dans les # jours) : #": "🔔 Check-ups due (overdue or within #1 days): #2", "Au moins # visites sont nécessaires pour tracer la courbe.": "At least #1 visits are needed to draw the curve.", "(# à # mesures, personne assise au repos, à # ou # minutes d'intervalle. À la première visite, mesurez les deux bras.)": "(#1 to #2 readings, person seated at rest, #3 to #4 minutes apart. At the first visit, measure both arms.)"};
+const UI_MODE = {"Espèces": "Cash", "Mobile Money": "Mobile Money", "Carte bancaire": "Bank card", "Offert": "Free"};
+const UI_NUM = /\d+(?:[   ]\d{3})*(?:[,.]\d+)?/g;
+const uiMode = m => UI_MODE[m] || m;
+const UI_RX = [
+  [/^encaissé · (.+?) ([\d   ]+ FCFA)$/, r => `collected · ${uiMode(r[1])} ${r[2]}`],
+  [/^✔ Payé : (.+ FCFA) \((.+)\)$/, r => `✔ Paid: ${r[1]} (${uiMode(r[2])})`],
+  [/^Confirmer l'encaissement de (.+ FCFA) en (.+) \?$/, r => `Confirm collection of ${r[1]} by ${uiMode(r[2])}?`],
+  [/^Encaisser (.+ FCFA) \((.+)\)\.\nMode de paiement : 1 = Espèces, 2 = Mobile Money, 3 = Carte bancaire, 4 = Offert$/, r => `Collect ${r[1]} (${r[2]}).\nPayment method: 1 = Cash, 2 = Mobile Money, 3 = Bank card, 4 = Free`],
+  [/^Le paiement n'est pas confirmé \((.+ FCFA), (abonné|non abonné)\)\.\n\nConfirmer maintenant l'encaissement en « (.+) » puis (imprimer|envoyer le PDF) \?$/s, r => `Payment is not confirmed (${r[1]}, ${r[2] === 'abonné' ? 'subscriber' : 'non-subscriber'}).\n\nConfirm collection by “${uiMode(r[3])}” now, then ${r[4] === 'imprimer' ? 'print' : 'send the PDF'}?`],
+  [/^PDF enregistré dans les téléchargements \((.+)\)\. Joignez-le dans WhatsApp ou dans un e-mail\.$/s, r => `PDF saved in Downloads (${r[1]}). Attach it in WhatsApp or in an email.`],
+  [/^Mesure enregistrée dans le dossier (\S+) \((.*)\)\.$/s, r => `Measurement saved in file ${r[1]} (${r[2] === 'sans nom' ? 'no name' : r[2]}).`],
+  [/^Supprimer définitivement le dossier (\S+) \((.*)\) et toutes ses mesures \?$/s, r => `Permanently delete file ${r[1]} (${r[2] === 'sans nom' ? 'no name' : r[2]}) and all its measurements?`],
+  [/^(\d+) mesure\(s\) ajoutée\(s\)\. Les mesures déjà présentes ont été ignorées\.$/, r => `${r[1]} measurement(s) added. Measurements already present were skipped.`],
+];
+function uiT(s){
+  if (UI_LG !== 'en' || s == null) return s;
+  const m = String(s).match(/^(\s*)([\s\S]*?)(\s*)$/), k = m[2];
+  if (!k) return s;
+  if (!/[A-Za-zÀ-ÿ]/.test(k)) return /\d,\d/.test(k) ? m[1] + k.replace(/(\d),(\d)/g, '$1.$2') + m[3] : s;
+  let o = UI_EN[k] ?? TR_EN[k];
+  if (o == null) for (const [rx, f] of UI_RX) { const r = k.match(rx); if (r) { o = f(r); break; } }
+  if (o == null) {
+    const nums = k.match(UI_NUM);
+    if (nums) { const t = UI_PAT[k.replace(UI_NUM, '#')]; if (t != null) o = t.replace(/#(\d)/g, (_, i) => nums[i - 1]); }
+  }
+  if (o == null) { if (!/\d,\d/.test(k)) return s; o = k; }
+  o = o.replace(/\b1 (month|visit|measurement|day|year)s\b/g, '1 $1');
+  return m[1] + o.replace(/(\d),(\d)/g, '$1.$2') + m[3];
+}
+const UI_EXCL = '#pageApercu, #fiche, [data-notr], script, style, textarea';
+const UI_EXCL_A = '#pageApercu, #fiche, [data-notr]';
+const UI_INLINE = /^(B|STRONG|I|EM|SPAN|BR)$/;
+function uiTraduireNoeud(racine){
+  if (UI_LG !== 'en' || !racine) return;
+  if (racine.nodeType === 3) { const p = racine.parentElement; if (p && !p.closest(UI_EXCL)) { const v = uiT(racine.nodeValue); if (v !== racine.nodeValue) racine.nodeValue = v; } return; }
+  if (racine.nodeType !== 1 || racine.closest(UI_EXCL_A)) return;
+  /* 1) éléments mixtes "<b>Titre :</b> texte" traduits en bloc */
+  const blocs = [racine, ...racine.querySelectorAll('*')];
+  for (const el of blocs) {
+    if (el.closest(UI_EXCL) || !el.children.length || ![...el.children].every(c => UI_INLINE.test(c.tagName) && !c.children.length)) continue;
+    const h = el.innerHTML.trim(), t = UI_EN[h] ?? TR_EN[h];
+    if (t != null) el.innerHTML = t;
+  }
+  /* 2) nœuds texte */
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); let n; const L = [];
+  while ((n = w.nextNode())) L.push(n);
+  for (const x of L) { const p = x.parentElement; if (!p || p.closest(UI_EXCL)) continue; const v = uiT(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; }
+  /* 3) attributs */
+  for (const el of blocs) {
+    if (el.closest(UI_EXCL_A)) continue;
+    for (const a of ['placeholder', 'title', 'aria-label']) { const v = el.getAttribute(a); if (v) { const t = uiT(v); if (t !== v) el.setAttribute(a, t); } }
+  }
+}
+if (UI_LG === 'en') {
+  const _a = window.alert.bind(window), _c = window.confirm.bind(window), _p = window.prompt.bind(window);
+  window.alert = m => _a(uiT(m));
+  window.confirm = m => _c(uiT(m));
+  window.prompt = (m, d) => _p(uiT(m), d);
+}
+function uiDemarrer(){
+  if (UI_LG !== 'en') return;
+  document.title = uiT(document.title);
+  uiTraduireNoeud(document.body);
+  new MutationObserver(ms => {
+    for (const m of ms) {
+      if (m.type === 'childList') m.addedNodes.forEach(uiTraduireNoeud);
+      else if (m.type === 'characterData') uiTraduireNoeud(m.target);
+      else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); if (v) { const t = uiT(v); if (t !== v && !m.target.closest(UI_EXCL_A)) m.target.setAttribute(m.attributeName, t); } }
+    }
+  }).observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label']});
+}
+function choixLangueUI(l){
+  if (l === UI_LG) return;
+  if (!confirm(UI_LG === 'en' ? 'The software language will change. Unsaved measurements in progress will be lost. Continue?' : 'La langue du logiciel va changer. Les mesures en cours non enregistrées seront perdues. Continuer ?')) return;
+  aff.ui = l; try { localStorage.setItem(AFF, JSON.stringify(aff)); } catch (e) {}
+  location.reload();
+}
 const esc = t => String(t ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 
 /* ---- IMC : classification OMS (adultes) ---- */
@@ -1015,7 +1116,7 @@ function afficherStats(){
     <div class="kpi"><b class="${retard ? 'ko' : ''}">${retard}</b><span>contrôles en retard</span></div>
   </div>
   <div class="barres">${mois.map(x => `<div style="height:${x.n / mx * 100}%"><i>${x.n}</i></div>`).join('')}</div>
-  <div class="barres-l">${mois.map(x => `<span>${x.d.toLocaleDateString('fr-FR', {month: 'short'})}</span>`).join('')}</div>
+  <div class="barres-l">${mois.map(x => `<span>${x.d.toLocaleDateString(UI_LG === 'en' ? 'en-GB' : 'fr-FR', {month: 'short'})}</span>`).join('')}</div>
   <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Journal des paiements de la période (${P.length})</summary>
     ${P.length ? `<table><tr><th>Date</th><th>Client</th><th>Mode</th><th>Montant</th><th>Mesure</th></tr>${P.slice().reverse().map(p => `<tr><td>${esc(p.le)}</td><td>${esc(p.nom || '—')}</td><td>${esc(p.mode)}</td><td>${fcfa(p.montant || 0)}</td><td>${p.mesureTs ? 'enregistrée' : '<span class="apayer">non enregistrée</span>'}</td></tr>`).join('')}</table>` : '<p class="vide">Aucun paiement sur la période.</p>'}</details>
   <p class="avert">Pourcentages calculés sur la dernière mesure de chaque client de la période. « Encaissé » = tous les paiements confirmés dans cet outil, même si la mesure n'a pas été enregistrée (voir le journal ci-dessus) ; la caisse reste la référence comptable.</p>`;
@@ -1249,7 +1350,7 @@ function ouvrirApercu(html, type){
   apercuType = type;
   $('pageApercu').innerHTML = html;
   $('barreApercu').innerHTML = `<button class="b2" onclick="imprimerHTML($('pageApercu').innerHTML)">🖨 Imprimer</button>
-    ${type === 'courrier' ? '' : type === 'fiche' ? `<button class="b5" onclick="envoyerWA()">WhatsApp</button><button class="b5" style="background:#1f5fa8" onclick="envoyerEmail()">✉ E-mail</button>`
+    ${type === 'courrier' ? '' : type === 'fiche' ? `<button class="b5" onclick="envoyerWA()">WhatsApp</button><button class="b5" style="background:#1f5fa8" onclick="envoyerEmail()">✉ E-mail</button><button class="b5" style="background:#7a1f2b" onclick="envoyerPDF()">📄 Envoyer en PDF</button>`
       : `<button class="b5" onclick="envoyerDossier(dosId, 'wa')">WhatsApp</button><button class="b5" style="background:#1f5fa8" onclick="envoyerDossier(dosId, 'mail')">✉ E-mail</button>`}
     <button class="b3" onclick="fermerVoile('vApercu')">Fermer l'aperçu</button>`;
   $('vApercu').classList.add('on'); $('vApercu').scrollTop = 0;
@@ -1385,17 +1486,99 @@ function ficheHTML_(m){
 function verifier(m){ if (!m.imc && !m.ta) { alert('Saisissez au moins le poids et la taille, ou la tension.'); return false; } return true; }
 /* Le pied de page légal est fixé en bas de chaque page ; le tfoot réserve sa place sur chaque page */
 function imprimerHTML(h){ $('fiche').innerHTML = `<table class="mise"><tbody><tr><td>${h}</td></tr></tbody><tfoot><tr><td><div style="height:20mm"></div></td></tr></tfoot></table>`; window.print(); }
+/* Paiement exigé avant de remettre le bilan (impression ou PDF) */
+function exigerPaiement(m, action){
+  if (paiement) return true;
+  if (!confirm(`Le paiement n'est pas confirmé (${fcfa(m.tarif)}, ${m.abonne ? 'abonné' : 'non abonné'}).\n\nConfirmer maintenant l'encaissement en « ${$('modePaie').value} » puis ${action} ?`)) return false;
+  const mode = $('modePaie').value;
+  paiement = nouveauPaiement(mode, mode === 'Offert' ? 0 : m.tarif, m.nom, tsCourant);
+  const e = tsCourant && liste.find(x => x.ts === tsCourant); if (e) { e.paiement = paiement; sauver(); }
+  afficherListe();
+  majPaie();
+  return true;
+}
 function imprimer(){
   const m = calculer(); if (!verifier(m)) return;
-  if (!paiement) {
-    if (!confirm(`Le paiement n'est pas confirmé (${fcfa(m.tarif)}, ${m.abonne ? 'abonné' : 'non abonné'}).\n\nConfirmer maintenant l'encaissement en « ${$('modePaie').value} » puis imprimer ?`)) return;
-    const mode = $('modePaie').value;
-    paiement = nouveauPaiement(mode, mode === 'Offert' ? 0 : m.tarif, m.nom, tsCourant);
-    const e = tsCourant && liste.find(x => x.ts === tsCourant); if (e) { e.paiement = paiement; sauver(); }
-    afficherListe();
-    majPaie();
-  }
+  if (!exigerPaiement(m, 'imprimer')) return;
   imprimerHTML(ficheHTML(m));
+}
+
+/* ---- Bilan en PDF : créé sur l'appareil, puis partagé (WhatsApp, e-mail…) ---- */
+let h2pCharge = null;
+function chargerPDF(){
+  if (window.html2pdf) return Promise.resolve();
+  return h2pCharge || (h2pCharge = new Promise((ok, ko) => {
+    const sc = document.createElement('script'); sc.src = 'html2pdf.bundle.min.js';
+    sc.onload = ok; sc.onerror = () => { h2pCharge = null; sc.remove(); ko(new Error('chargement')); };
+    document.head.appendChild(sc);
+  }));
+}
+const nomFichier = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+let pdfPret = null, hClasses = [];
+async function envoyerPDF(){
+  const m = calculer(); if (!verifier(m)) return;
+  if (!exigerPaiement(m, 'envoyer le PDF')) return;
+  const bt = $('bPDF'), lib = bt ? bt.textContent : '';
+  if (bt) { bt.disabled = true; bt.textContent = 'Préparation du PDF…'; }
+  const zone = document.createElement('div');
+  try {
+    await chargerPDF();
+    const en = m.langue === 'en';
+    zone.className = 'pdf-hors'; zone.setAttribute('data-notr', '');
+    zone.innerHTML = '<div class="fiche-vue pdf-zone">' + ficheHTML(m) + '</div>';
+    document.body.appendChild(zone);
+    const page = zone.firstElementChild;
+    /* rendu "papier" : pas de mode nuit ni de grand texte dans le PDF */
+    hClasses = ['nuit', 't-grand', 't-tgrand'].filter(c => document.documentElement.classList.contains(c));
+    hClasses.forEach(c => document.documentElement.classList.remove(c));
+    /* un titre reste avec le bloc qui le suit */
+    page.querySelectorAll('h2, h3').forEach(h => { const n = h.nextElementSibling; if (!n) return; const g = document.createElement('div'); g.className = 'garder'; h.before(g); g.append(h, n); });
+    const pied = zone.querySelector('.pied'); const lignes = pied ? pied.innerText.split('\n').map(x => x.trim()).filter(Boolean) : [];
+    if (pied) pied.remove();
+    const d = new Date(), j = d.toISOString().slice(0, 10);
+    const nom = (en ? 'Body-check-CMET' : 'Bilan-CMET') + (nomFichier(m.nom) ? '-' + nomFichier(m.nom) : '') + '-' + j + '.pdf';
+    const opt = {margin: [10, 10, 20, 10], filename: nom, image: {type: 'jpeg', quality: 0.95},
+      html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 718},
+      jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
+      pagebreak: {mode: ['css', 'legacy'], avoid: ['.garder', 'tr', 'li', 'h2', 'h3', '.res', '.alerte', '.bande', '.carte', '.refs > div', 'p']}};
+    const w = html2pdf().set(opt).from(page).toPdf();
+    const pdf = await w.get('pdf');
+    const n = pdf.internal.getNumberOfPages();
+    for (let i = 1; i <= n; i++) {
+      pdf.setPage(i); pdf.setDrawColor(150); pdf.setLineWidth(0.2); pdf.line(10, 279, 200, 279);
+      pdf.setFontSize(7.5); pdf.setTextColor(70);
+      lignes.forEach((l, k) => pdf.text(l, 10, 283 + k * 3.4, {maxWidth: 160}));
+      pdf.text((en ? 'Page ' : 'Page ') + i + ' / ' + n, 200, 283, {align: 'right'});
+    }
+    const blob = pdf.output('blob');
+    pdfPret = {fichier: new File([blob], nom, {type: 'application/pdf'}), blob, nom,
+      titre: en ? 'CMET body check report' : 'Bilan corporel CMET',
+      texte: en ? 'Hello' + (m.nom ? ' ' + m.nom : '') + ', here is your body check report from CMET International.' : 'Bonjour' + (m.nom ? ' ' + m.nom : '') + ', voici votre bilan corporel du CMET International.'};
+    await partagerPDF(true);
+  } catch (e) {
+    alert(e && e.message === 'chargement'
+      ? "Le module PDF n'a pas pu être chargé. Connectez la tablette à internet une première fois, puis réessayez (ensuite il fonctionnera aussi sans internet)."
+      : "Le PDF n'a pas pu être créé sur cet appareil. Utilisez « Imprimer » puis « Enregistrer au format PDF ».");
+    console.error(e);
+  } finally {
+    zone.remove();
+    hClasses.forEach(c => document.documentElement.classList.add(c)); hClasses = [];
+    if (bt) { bt.disabled = false; bt.textContent = lib; }
+  }
+}
+async function partagerPDF(auto){
+  const p = pdfPret; if (!p) return;
+  $('vPDF').classList.remove('on');
+  if (navigator.canShare && navigator.canShare({files: [p.fichier]})) {
+    try { await navigator.share({files: [p.fichier], title: p.titre, text: p.texte}); return; }
+    catch (e) {
+      if (e.name === 'AbortError') return;
+      if (auto && e.name === 'NotAllowedError') { $('vPDF').classList.add('on'); return; }   // le délai de préparation a expiré : un nouveau toucher est nécessaire
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(p.blob); a.download = p.nom;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  alert(`PDF enregistré dans les téléchargements (${p.nom}). Joignez-le dans WhatsApp ou dans un e-mail.`);
 }
 function apercu(){ const m = calculer(); if (verifier(m)) ouvrirApercu(ficheHTML(m), 'fiche'); }
 migrer(); migrerPaiements(); sauverClients(); sauver(); sauverPaie();
@@ -1488,6 +1671,7 @@ function appliquerAff(){
   h.toggle('t-grand', aff.taille === 'grand');
   h.toggle('t-tgrand', aff.taille === 'tgrand');
   document.querySelectorAll('#gMode button').forEach(b => b.classList.toggle('on', b.dataset.m === aff.mode));
+  document.querySelectorAll('#gLangue button').forEach(b => b.classList.toggle('on', b.dataset.l === UI_LG));
   document.querySelectorAll('#gTaille button').forEach(b => b.classList.toggle('on', b.dataset.t === aff.taille));
   try { localStorage.setItem(AFF, JSON.stringify(aff)); } catch (e) {}
 }
@@ -1498,6 +1682,7 @@ function fermerAff(){ $('affFond').classList.remove('on'); }
 if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (aff.mode === 'auto') appliquerAff(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerAff(); });
 appliquerAff();
+uiDemarrer();
 
 /* ===== Plein écran : Chrome/Android, iPad (Safari), etc. ===== */
 function fsElement(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
