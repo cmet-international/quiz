@@ -131,6 +131,8 @@
   .btn-encaisser{font:inherit;font-size:13px;font-weight:700;padding:.3em .6em;border-radius:8px;border:none;background:#1f8a4c;color:#fff;cursor:pointer}
   html.nuit .paie select{background:#0a1d1e;color:#fff;border-color:#2c4a4b} html.nuit .paie button.annul{background:#26403f;color:#e6eeee}
   html.nuit .paye{color:#5fd68f} html.nuit .apayer{color:#ffb347}
+  .sel-langue{width:100%;font:inherit;font-size:18px;padding:.45em .6em;border:2px solid #cfd8d8;border-radius:10px;background:#fff;color:#222}
+  html.nuit .sel-langue{background:#0a1d1e;color:#fff;border-color:#2c4a4b}
   .b5{background:#1f8a4c;color:#fff}
   .suivi{margin-top:12px;border:2px dashed var(--teal);border-radius:12px;padding:12px 14px;background:#f2f8f8}
   .suivi h4{color:var(--teal);font-size:17px;margin-bottom:6px}
@@ -181,6 +183,7 @@
   table.ref td.pastille{width:14px;padding:0}
   table.ref tr.ici td{font-weight:700;background:#fff6dc}
   table.ref tr.ici td:last-child::after{content:"  ◀ vous";color:var(--bord)}
+  .en table.ref tr.ici td:last-child::after{content:"  ◀ you"}
   .refnote{font-size:12px;color:#666;margin-top:6px;line-height:1.35}
   /* ---- Bouton Aa et panneau Affichage ---- */
   .btn-aa{font:inherit;font-weight:700;font-size:clamp(18px,2vw,24px);width:2.6em;height:2.1em;border-radius:12px;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;margin-left:.4em}
@@ -320,6 +323,8 @@
       <input type="tel" id="tel" inputmode="tel" autocomplete="off" placeholder="07 00 00 00 00">
       <label for="email">E-mail <span class="unite">(facultatif, pour envoyer la fiche)</span></label>
       <input type="email" id="email" inputmode="email" autocomplete="off" placeholder="nom@exemple.com">
+      <label for="langue">Langue du client <span class="unite">(fiche, PDF, WhatsApp, e-mail, rappels)</span></label>
+      <select id="langue" class="sel-langue"><option value="fr">🇫🇷 Français</option><option value="en">🇬🇧 English (anglais)</option></select>
       <label>Sexe</label>
       <div class="sexe"><label><input type="radio" name="sexe" value="F"> Femme</label><label><input type="radio" name="sexe" value="H"> Homme</label></div>
       <div class="lig">
@@ -466,7 +471,25 @@
 <script>
 const $ = id => document.getElementById(id);
 const nb = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : null; };
-const fmt = (x, d=1) => x.toFixed(d).replace('.', ',');
+/* ---- Langue des documents remis au client (l'écran du praticien reste en français) ---- */
+let LG = 'fr';
+const X = (fr, en) => LG === 'en' ? en : fr;
+const TR_EN = {"Alimentation": "Diet", "Activité physique": "Physical activity", "Mode de vie": "Lifestyle", "Suivi médical": "Medical follow-up", "Selon vos antécédents": "Based on your medical history", "Au CMET International": "At CMET International", "Précautions pour le praticien": "Precautions for the practitioner", "Insuffisance pondérale": "Underweight", "Poids normal": "Normal weight", "Surpoids": "Overweight", "Obésité modérée (classe I)": "Obesity class I (moderate)", "Obésité sévère (classe II)": "Obesity class II (severe)", "Obésité morbide (classe III)": "Obesity class III (morbid)", "Non applicable (moins de 18 ans)": "Not applicable (under 18)", "Optimale": "Optimal", "Normale": "Normal", "Normale haute": "High normal", "Hypertension de grade 1 (légère)": "Grade 1 hypertension (mild)", "Hypertension de grade 2 (modérée)": "Grade 2 hypertension (moderate)", "Hypertension de grade 3 (sévère)": "Grade 3 hypertension (severe)", "Tension basse (repère courant : moins de 90/60)": "Low blood pressure (common benchmark: below 90/60)", "Pas de risque accru": "No increased risk", "Risque accru": "Increased risk", "Risque nettement accru": "Substantially increased risk", "Votre tension est basse. Ce n'est pas forcément un problème si vous vous sentez bien ; en cas de vertiges ou de malaise, demandez un avis médical.": "Your blood pressure is low. This is not necessarily a problem if you feel well; if you feel dizzy or faint, seek medical advice.", "Excellente tension : continuez vos bonnes habitudes.": "Excellent blood pressure: keep up your good habits.", "Tension normale : gardez une bonne hygiène de vie.": "Normal blood pressure: keep up a healthy lifestyle.", "Tension dans la limite haute de la normale : à surveiller. Réduisez le sel et bougez davantage.": "Blood pressure at the upper limit of normal: keep an eye on it. Reduce salt and move more.", "Tension élevée : à confirmer par d'autres mesures et à faire contrôler par un médecin.": "High blood pressure: to be confirmed by further readings and checked by a doctor.", "Tension nettement élevée : consultez un médecin dans les prochains jours.": "Clearly high blood pressure: see a doctor within the next few days.", "Tension très élevée : consultez un médecin rapidement. Urgence en cas de douleur à la poitrine, maux de tête intenses ou troubles de la vue ou de la parole.": "Very high blood pressure: see a doctor promptly. Emergency if you have chest pain, a severe headache, or problems with vision or speech.", "Tension très élevée (grade 3) : conseiller une consultation médicale rapide. En cas de douleur thoracique, maux de tête intenses, troubles de la vue ou de la parole, appeler les urgences.": "Very high blood pressure (grade 3): prompt medical consultation advised. In case of chest pain, severe headache, or problems with vision or speech, call emergency services.", "Tension élevée sur la moyenne des mesures : conseiller un contrôle chez un médecin.": "High blood pressure on the average of the readings: a check-up with a doctor is advised.", "Tension élevée sur cette mesure : reprendre la mesure après quelques minutes de repos assis, et conseiller un contrôle chez un médecin.": "High blood pressure on this reading: repeat the measurement after a few minutes of seated rest; a check-up with a doctor is advised.", "Tension basse : si la personne se sent mal (vertiges, malaise), l'allonger et demander un avis médical.": "Low blood pressure: if you feel unwell (dizziness, faintness), lie down and seek medical advice.", "IMC bas : conseiller un avis médical.": "Low BMI: medical advice is recommended.", "IMC élevé : un suivi médical est conseillé, en complément d'un programme d'activité adapté.": "High BMI: medical follow-up is advised, together with a suitable activity programme.", "Réduire le sel : moins de 5 g par jour, soit environ une cuillère à café, en comptant le sel déjà présent dans les plats.": "Reduce salt: less than 5 g a day, about one teaspoon, including the salt already in your food.", "Limiter les bouillons en cube, les conserves, la charcuterie, les poissons fumés ou salés et les grignotages salés.": "Limit stock cubes, canned food, processed meats, smoked or salted fish and salty snacks.", "Réduire les fritures, l'huile en excès et les plats très gras ; préférer les cuissons à l'eau, à la vapeur ou au four.": "Cut down on fried food, excess oil and very fatty dishes; prefer boiling, steaming or baking.", "Limiter les boissons sucrées, jus industriels et sucreries : les sucres ajoutés devraient rester sous 10 % des apports de la journée.": "Limit sugary drinks, packaged juices and sweets: added sugars should stay below 10% of your daily energy intake.", "Servir des portions raisonnables, manger lentement, éviter de grignoter entre les repas.": "Serve reasonable portions, eat slowly, avoid snacking between meals.", "Manger des fruits et des légumes chaque jour : au moins 400 g par jour, soit environ 5 portions.": "Eat fruit and vegetables every day: at least 400 g a day, about 5 portions.", "Boire de l'eau régulièrement, plutôt que des boissons sucrées.": "Drink water regularly rather than sugary drinks.", "Limiter l'alcool, ou mieux, l'éviter.": "Limit alcohol, or better still, avoid it.", "Faire 3 repas par jour avec des collations, en ajoutant des aliments riches : légumineuses, œufs, poisson, arachide, avocat.": "Have 3 meals a day plus snacks, adding nourishing foods: pulses, eggs, fish, groundnuts, avocado.", "Maladie rénale : ces conseils alimentaires sont à adapter avec votre médecin, en particulier pour le sel, les protéines, les fruits et les légumes.": "Kidney disease: this dietary advice must be adapted with your doctor, especially for salt, protein, fruit and vegetables.", "Objectif adulte : 150 à 300 minutes d'activité modérée par semaine, par exemple 30 minutes de marche rapide, 5 jours sur 7.": "Adult target: 150 to 300 minutes of moderate activity per week, for example 30 minutes of brisk walking, 5 days out of 7.", "Ajouter du renforcement musculaire au moins 2 jours par semaine.": "Add muscle-strengthening exercise at least 2 days a week.", "Limiter le temps assis : se lever et bouger quelques minutes toutes les heures.": "Limit sitting time: get up and move for a few minutes every hour.", "Commencer doucement, par exemple 10 minutes de marche par jour, puis augmenter progressivement.": "Start gently, for example 10 minutes of walking a day, then increase gradually.", "Après 65 ans : des exercices d'équilibre au moins 3 jours par semaine, pour prévenir les chutes.": "Over 65: balance exercises at least 3 days a week to prevent falls.", "Avant de reprendre une activité soutenue, obtenir l'avis d'un médecin : la tension est très élevée.": "Before resuming vigorous activity, get a doctor's opinion: your blood pressure is very high.", "Privilégier le renforcement musculaire, sans chercher à perdre du poids.": "Focus on muscle strengthening, without trying to lose weight.", "Activité physique selon l'avis de votre médecin ou cardiologue, en commençant doucement et en augmentant progressivement.": "Physical activity as advised by your doctor or cardiologist, starting gently and increasing gradually.", "Activité douce et régulière (marche, étirements), adaptée à la grossesse et validée par votre médecin ou sage-femme.": "Gentle, regular activity (walking, stretching), suited to pregnancy and approved by your doctor or midwife.", "Asthme : inhalateur de secours à portée de main pendant l'effort, échauffement progressif.": "Asthma: keep your reliever inhaler at hand during exercise; warm up gradually.", "Diabète : l'activité régulière aide à équilibrer la glycémie ; si votre traitement peut provoquer des hypoglycémies, gardez du sucre sur vous.": "Diabetes: regular activity helps balance blood sugar; if your treatment can cause hypoglycaemia, carry some sugar with you.", "Ne pas fumer ; en cas de tabagisme, se faire aider pour arrêter.": "Do not smoke; if you smoke, get help to quit.", "Dormir suffisamment : 7 heures ou plus par nuit pour un adulte.": "Get enough sleep: 7 hours or more a night for an adult.", "Gérer le stress : pauses, respiration lente, moments de détente.": "Manage stress: breaks, slow breathing, moments of relaxation.", "Mesurer sa tension régulièrement, toujours au calme, assis, après quelques minutes de repos.": "Check your blood pressure regularly, always in a calm place, seated, after a few minutes of rest.", "Se fixer un objectif réaliste : perdre 5 à 10 % de son poids améliore déjà la santé.": "Set a realistic goal: losing 5 to 10% of your body weight already improves health.", "<b>Consulter rapidement un médecin</b> pour la tension. Urgence si douleur à la poitrine, maux de tête intenses, troubles de la vue ou de la parole.": "<b>See a doctor promptly</b> about your blood pressure. Emergency if you have chest pain, a severe headache, or problems with vision or speech.", "<b>Consulter un médecin</b> pour confirmer la tension par d'autres mesures.": "<b>See a doctor</b> to confirm your blood pressure with further readings.", "<b>Consulter un médecin</b> pour rechercher la cause d'un poids trop bas.": "<b>See a doctor</b> to look for the cause of low body weight.", "<b>Consulter un médecin</b> pour un bilan : glycémie, cholestérol et suivi du poids.": "<b>See a doctor</b> for a check-up: blood sugar, cholesterol and weight monitoring.", "Contrôler la tension dans les prochains mois, et en parler à un médecin lors d'une prochaine visite.": "Recheck your blood pressure in the coming months and mention it to a doctor at your next visit.", "En cas de malaise, vertiges ou fatigue avec une tension basse, demander un avis médical.": "If you feel faint, dizzy or tired with low blood pressure, seek medical advice.", "Le tour de taille indique un risque nettement accru : un bilan médical est conseillé.": "Your waist circumference shows a substantially increased risk: a medical check-up is advised.", "Pouls inhabituel au repos : si la mesure se confirme, en parler à un médecin.": "Unusual resting pulse: if confirmed, mention it to a doctor.", "Poursuivre le suivi habituel avec votre médecin, et ne jamais arrêter ni modifier un traitement sans son avis.": "Continue your usual follow-up with your doctor, and never stop or change a treatment without their advice.", "Aucune valeur anormale aujourd'hui : un contrôle par an reste une bonne habitude.": "No abnormal values today: a yearly check-up remains a good habit.", "Programme minceur et remise en forme du CMET, en complément du suivi médical.": "CMET weight-loss and fitness programme, alongside medical follow-up.", "Massage relaxant pour la détente et la gestion du stress.": "Relaxing massage for relaxation and stress management.", "Bilan corporel de contrôle au CMET pour suivre l'évolution.": "Follow-up body check at CMET to track your progress.", "Soins adaptés à votre situation, choisis avec le praticien et, si besoin, avec l'accord de votre médecin.": "Treatments suited to your situation, chosen with the practitioner and, if needed, with your doctor's approval.", "<b>Diabète :</b> suivre le traitement et la surveillance de la glycémie prescrits ; repas à heures régulières ; limiter sucres rapides et boissons sucrées ; préférer céréales complètes, légumineuses et légumes ; examiner ses pieds chaque jour et porter des chaussures adaptées. Si votre traitement peut provoquer des hypoglycémies, gardez du sucre sur vous pendant l'activité.": "<b>Diabetes:</b> follow your prescribed treatment and blood-sugar monitoring; eat at regular times; limit fast sugars and sugary drinks; prefer whole grains, pulses and vegetables; check your feet every day and wear suitable shoes. If your treatment can cause hypoglycaemia, carry some sugar with you during activity.", "<b>Hypertension :</b> prendre son traitement chaque jour, sans l'arrêter même quand la tension est bonne ; mesurer sa tension à la maison ; réduire le sel.": "<b>Hypertension:</b> take your treatment every day, without stopping even when your blood pressure is good; check your blood pressure at home; reduce salt.", "<b>Hypertension :</b> prendre son traitement chaque jour, sans l'arrêter même quand la tension est bonne ; mesurer sa tension à la maison ; réduire le sel. La tension mesurée aujourd'hui reste élevée malgré l'hypertension connue : <b>en parler à votre médecin</b>.": "<b>Hypertension:</b> take your treatment every day, without stopping even when your blood pressure is good; check your blood pressure at home; reduce salt. Today's blood pressure is still high despite your known hypertension: <b>talk to your doctor</b>.", "<b>Maladie cardiaque :</b> l'activité physique se fait selon l'avis du cardiologue, idéalement dans un programme de réadaptation ; appeler le SAMU (185) en cas de douleur dans la poitrine, d'essoufflement inhabituel ou de malaise.": "<b>Heart disease:</b> physical activity should follow your cardiologist's advice, ideally within a rehabilitation programme; call SAMU (185) if you have chest pain, unusual shortness of breath or feel faint.", "<b>Pacemaker / défibrillateur :</b> signalez-le toujours avant un soin utilisant un appareil électrique ou magnétique.": "<b>Pacemaker / defibrillator:</b> always mention it before any treatment using an electrical or magnetic device.", "<b>Antécédent d'AVC :</b> suivre la rééducation et le traitement ; urgence (SAMU 185) si le visage se déforme, si un bras ou une jambe faiblit, ou si la parole devient difficile.": "<b>History of stroke:</b> follow your rehabilitation and treatment; emergency (SAMU 185) if your face droops, an arm or leg becomes weak, or speech becomes difficult.", "<b>Asthme :</b> garder son inhalateur de secours sur soi, surtout pendant le sport ; s'échauffer progressivement ; éviter la fumée.": "<b>Asthma:</b> keep your reliever inhaler with you, especially during sport; warm up gradually; avoid smoke.", "<b>Maladie rénale :</b> l'alimentation (sel, protéines, potassium, boissons) doit être fixée avec votre médecin ; les conseils alimentaires généraux sont à adapter avec lui.": "<b>Kidney disease:</b> your diet (salt, protein, potassium, fluids) must be set with your doctor; general dietary advice must be adapted with them.", "<b>Grossesse :</b> l'IMC et les conseils de perte de poids ne s'appliquent pas ; une activité douce adaptée est en général conseillée, avec l'accord de votre médecin ou de votre sage-femme.": "<b>Pregnancy:</b> BMI and weight-loss advice do not apply; gentle, suitable activity is generally recommended, with the approval of your doctor or midwife.", "<b>Anticoagulant :</b> signalez-le avant tout soin ; ne jamais l'arrêter sans avis médical.": "<b>Anticoagulant:</b> mention it before any treatment; never stop it without medical advice.", "<b>Varices :</b> marcher, surélever les jambes au repos, éviter de rester debout longtemps sans bouger ; consulter en urgence si un mollet devient douloureux, gonflé et chaud.": "<b>Varicose veins:</b> walk, raise your legs when resting, avoid standing still for long; seek urgent care if a calf becomes painful, swollen and warm.", "<b>Ostéoporose :</b> exercices de renforcement et d'équilibre adaptés ; prévenir les chutes à la maison.": "<b>Osteoporosis:</b> suitable strengthening and balance exercises; prevent falls at home.", "<b>Arthrose :</b> rester actif avec des activités douces (marche, vélo, natation) ; perdre du poids en cas de surpoids soulage les genoux et les hanches.": "<b>Osteoarthritis:</b> stay active with gentle activities (walking, cycling, swimming); losing weight if overweight relieves the knees and hips.", "<b>Mal de dos chronique :</b> rester actif, éviter le repos prolongé au lit, apprendre les bons gestes pour porter les charges.": "<b>Chronic back pain:</b> stay active, avoid prolonged bed rest, learn the right techniques for carrying loads.", "<b>Épilepsie :</b> suivre son traitement et garder un sommeil régulier.": "<b>Epilepsy:</b> follow your treatment and keep a regular sleep pattern.", "<b>Cancer :</b> tout programme d'activité ou de soin se décide avec l'équipe médicale qui vous suit.": "<b>Cancer:</b> any activity or treatment programme should be decided with your medical team."};
+const ATCD_EN = {"diabete": "Diabetes", "hta": "Hypertension", "cardiaque": "Heart disease", "pacemaker": "Pacemaker / defibrillator", "avc": "History of stroke", "asthme": "Asthma", "renal": "Kidney disease", "grossesse": "Pregnancy", "anticoag": "Anticoagulant / clotting disorder", "varices": "Varicose veins / history of phlebitis", "osteo": "Osteoporosis", "arthrose": "Osteoarthritis / joint pain", "dos": "Chronic back pain", "epilepsie": "Epilepsy", "cancer": "Cancer (current or recent)"};
+function tr(t){
+  if (LG !== 'en' || t == null) return t;
+  if (TR_EN[t]) return TR_EN[t];
+  let r;
+  if ((r = t.match(/^Pouls à (\d+)\/min, en dehors de la plage habituelle au repos \(50 à 100\) : reprendre la mesure au calme\.$/))) return `Pulse at ${r[1]}/min, outside the usual resting range (50 to 100): repeat the measurement in calm conditions.`;
+  if ((r = t.match(/^Écart de (\d+) mmHg entre les deux bras \(systolique\) : refaire les mesures\. Si l'écart se confirme, en parler à un médecin\.$/))) return `Difference of ${r[1]} mmHg between the two arms (systolic): repeat the readings. If it is confirmed, mention it to a doctor.`;
+  if (t.endsWith(' · systolique isolée')) return tr(t.slice(0, -20)) + ' · isolated systolic';
+  console.warn('Traduction manquante :', t);
+  return t;
+}
+const atcdNom = k => LG === 'en' ? (ATCD_EN[k] || k) : (ATCD_NOMS[k] || k);
+function enLangue(lang, f){ const old = LG; LG = lang === 'en' ? 'en' : 'fr'; try { return f(); } finally { LG = old; } }
+const dateDoc = () => new Date().toLocaleDateString(LG === 'en' ? 'en-GB' : 'fr-FR');
+const fmt = (x, d=1) => LG === 'en' ? x.toFixed(d) : x.toFixed(d).replace('.', ',');
 const esc = t => String(t ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 
 /* ---- IMC : classification OMS (adultes) ---- */
@@ -623,19 +646,19 @@ function conseils(m){
 /* ---- Tableaux de référence (la ligne de la personne est surlignée) ---- */
 function tableaux(m){
   const imc = m && m.imc && (m.age === null || m.age >= 18) ? m.imc : null;
-  const ti = [["#1f5fa8","Insuffisance pondérale","moins de 18,5",x=>x<18.5],["#1f8a4c","Poids normal","18,5 à 24,9",x=>x>=18.5&&x<25],["#c9a000","Surpoids","25,0 à 29,9",x=>x>=25&&x<30],["#e07b00","Obésité modérée (classe I)","30,0 à 34,9",x=>x>=30&&x<35],["#b3261e","Obésité sévère (classe II)","35,0 à 39,9",x=>x>=35&&x<40],["#7a1410","Obésité morbide (classe III)","40 et plus",x=>x>=40]];
+  const ti = [["#1f5fa8",tr("Insuffisance pondérale"),X("moins de 18,5","below 18.5"),x=>x<18.5],["#1f8a4c",tr("Poids normal"),X("18,5 à 24,9","18.5 to 24.9"),x=>x>=18.5&&x<25],["#c9a000",tr("Surpoids"),X("25,0 à 29,9","25.0 to 29.9"),x=>x>=25&&x<30],["#e07b00",tr("Obésité modérée (classe I)"),X("30,0 à 34,9","30.0 to 34.9"),x=>x>=30&&x<35],["#b3261e",tr("Obésité sévère (classe II)"),X("35,0 à 39,9","35.0 to 39.9"),x=>x>=35&&x<40],["#7a1410",tr("Obésité morbide (classe III)"),X("40 et plus","40 and above"),x=>x>=40]];
   const taN = m && m.ta ? classeTA(m.s, m.d).n : null;
-  const tt = [["#1f5fa8","Tension basse*","moins de 90","ou moins de 60",-1],["#1f8a4c","Optimale","moins de 120","et moins de 80",0],["#4caf6a","Normale","120 à 129","et/ou 80 à 84",1],["#c9a000","Normale haute","130 à 139","et/ou 85 à 89",2],["#e07b00","Hypertension grade 1","140 à 159","et/ou 90 à 99",3],["#b3261e","Hypertension grade 2","160 à 179","et/ou 100 à 109",4],["#7a1410","Hypertension grade 3","180 et plus","et/ou 110 et plus",5]];
+  const tt = [["#1f5fa8",X("Tension basse*","Low*"),X("moins de 90","below 90"),X("ou moins de 60","or below 60"),-1],["#1f8a4c",tr("Optimale"),X("moins de 120","below 120"),X("et moins de 80","and below 80"),0],["#4caf6a",tr("Normale"),X("120 à 129","120 to 129"),X("et/ou 80 à 84","and/or 80 to 84"),1],["#c9a000",tr("Normale haute"),X("130 à 139","130 to 139"),X("et/ou 85 à 89","and/or 85 to 89"),2],["#e07b00",X("Hypertension grade 1","Grade 1 hypertension"),X("140 à 159","140 to 159"),X("et/ou 90 à 99","and/or 90 to 99"),3],["#b3261e",X("Hypertension grade 2","Grade 2 hypertension"),X("160 à 179","160 to 179"),X("et/ou 100 à 109","and/or 100 to 109"),4],["#7a1410",X("Hypertension grade 3","Grade 3 hypertension"),X("180 et plus","180 and above"),X("et/ou 110 et plus","and/or 110 and above"),5]];
   const tn = m && m.tourN !== undefined && m.tourN !== null ? m.tourN : null;
   const sx = m && m.sexe;
-  const tw = [["#1f8a4c","Pas de risque accru","moins de 80 cm","moins de 94 cm",0],["#e07b00","Risque accru","80 à 87 cm","94 à 101 cm",1],["#b3261e","Risque nettement accru","88 cm et plus","102 cm et plus",2]];
+  const tw = [["#1f8a4c",tr("Pas de risque accru"),X("moins de 80 cm","below 80 cm"),X("moins de 94 cm","below 94 cm"),0],["#e07b00",tr("Risque accru"),X("80 à 87 cm","80 to 87 cm"),X("94 à 101 cm","94 to 101 cm"),1],["#b3261e",tr("Risque nettement accru"),X("88 cm et plus","88 cm and above"),X("102 cm et plus","102 cm and above"),2]];
   const pas = c => `<td class="pastille" style="background:${c}"></td>`;
-  return `<div><table class="ref"><tr><th></th><th>IMC (kg/m²)</th><th>Catégorie</th></tr>${ti.map(r => `<tr class="${imc !== null && r[3](imc) ? 'ici' : ''}">${pas(r[0])}<td>${r[2]}</td><td>${r[1]}</td></tr>`).join('')}</table>
-      <div class="refnote">OMS, adultes de 18 ans et plus, mêmes seuils pour les femmes et les hommes. IMC = poids (kg) ÷ taille² (m).</div></div>
-    <div><table class="ref"><tr><th></th><th>Catégorie</th><th>Systolique</th><th>Diastolique</th></tr>${tt.map(r => `<tr class="${taN === r[4] ? 'ici' : ''}">${pas(r[0])}<td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
-      <div class="refnote">En mmHg. ESH 2023 (identique à ESC/ESH 2018) : la catégorie retenue est la plus élevée des deux chiffres. *Tension basse : repère courant, hors classification ESH.</div></div>
-    <div><table class="ref"><tr><th></th><th>Tour de taille</th><th>Femme</th><th>Homme</th></tr>${tw.map(r => `<tr class="${tn === r[4] ? 'ici' : ''}">${pas(r[0])}<td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
-      <div class="refnote">OMS, risque de complications liées au poids. Sexe concerné par la mesure : ${sx === 'F' ? 'femme' : sx === 'H' ? 'homme' : 'non indiqué'}.</div></div>`;
+  return `<div><table class="ref"><tr><th></th><th>${X('IMC', 'BMI')} (kg/m²)</th><th>${X('Catégorie', 'Category')}</th></tr>${ti.map(r => `<tr class="${imc !== null && r[3](imc) ? 'ici' : ''}">${pas(r[0])}<td>${r[2]}</td><td>${r[1]}</td></tr>`).join('')}</table>
+      <div class="refnote">${X('OMS, adultes de 18 ans et plus, mêmes seuils pour les femmes et les hommes. IMC = poids (kg) ÷ taille² (m).', 'WHO, adults aged 18 and over, same thresholds for women and men. BMI = weight (kg) ÷ height² (m).')}</div></div>
+    <div><table class="ref"><tr><th></th><th>${X('Catégorie', 'Category')}</th><th>${X('Systolique', 'Systolic')}</th><th>${X('Diastolique', 'Diastolic')}</th></tr>${tt.map(r => `<tr class="${taN === r[4] ? 'ici' : ''}">${pas(r[0])}<td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
+      <div class="refnote">${X('En mmHg. ESH 2023 (identique à ESC/ESH 2018) : la catégorie retenue est la plus élevée des deux chiffres. *Tension basse : repère courant, hors classification ESH.', 'In mmHg. ESH 2023 (same as ESC/ESH 2018): the higher of the two numbers sets the category. *Low: common benchmark, not part of the ESH classification.')}</div></div>
+    <div><table class="ref"><tr><th></th><th>${X('Tour de taille', 'Waist')}</th><th>${X('Femme', 'Female')}</th><th>${X('Homme', 'Male')}</th></tr>${tw.map(r => `<tr class="${tn === r[4] ? 'ici' : ''}">${pas(r[0])}<td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
+      <div class="refnote">${X('OMS, risque de complications liées au poids. Sexe concerné par la mesure', 'WHO, risk of weight-related complications. Sex for this reading')} : ${sx === 'F' ? X('femme', 'female') : sx === 'H' ? X('homme', 'male') : X('non indiqué', 'not specified')}.</div></div>`;
 }
 
 /* ---- Bande de couleur avec triangle indicateur ----
@@ -755,6 +778,7 @@ function calculer(){
   $('alertes').innerHTML = al.map(a => `<div class="alerte">⚠ ${a}</div>`).join('');
 
   out.atcd = [...document.querySelectorAll('[data-atcd]:checked')].map(x => x.dataset.atcd);
+  out.langue = $('langue').value;
   out.naissance = $('naissance').value; out.praticien = $('praticien').value.trim(); out.abonne = $('abonne').checked;
   out.tarif = out.abonne ? TARIF_ABONNE : TARIF_NON_ABONNE;
   out.traitement = $('traitement').value.trim(); out.autres = $('autres').value.trim();
@@ -773,7 +797,7 @@ const CHAMPS = ['nom','tel','email','traitement','autres','naissance','prochain'
 CHAMPS.forEach(id => $(id).addEventListener('input', calculer));
 [1,2,3,4].forEach(i => $('bras' + i).addEventListener('change', calculer));
 document.querySelectorAll('[data-atcd]').forEach(x => x.addEventListener('change', calculer));
-$('abonne').addEventListener('change', calculer); $('praticien').addEventListener('input', calculer);
+$('abonne').addEventListener('change', calculer); $('langue').addEventListener('change', calculer); $('praticien').addEventListener('input', calculer);
 $('naissance').addEventListener('change', () => { const a = ageDe($('naissance').value); if (a !== null) $('age').value = a; calculer(); });
 $('prochain').addEventListener('change', () => { prochainManuel = !!$('prochain').value; calculer(); });
 const setAtcd = L => document.querySelectorAll('[data-atcd]').forEach(x => x.checked = (L || []).includes(x.dataset.atcd));
@@ -817,6 +841,7 @@ function preRemplir(){
   if (c0 && !$('autres').value && c0.autres) $('autres').value = c0.autres;
   if (c0 && !$('naissance').value && c0.naissance) { $('naissance').value = c0.naissance; const a = ageDe(c0.naissance); if (a !== null) $('age').value = a; }
   if (c0 && c0.abonne) $('abonne').checked = true;
+  if (c0 && c0.langue) $('langue').value = c0.langue;
   if (!$('taille').value && der.taille) $('taille').value = der.taille;
   if (!$('age').value && der.age) $('age').value = der.age;
   if (!sexe() && der.sexe) { const r = document.querySelector(`input[name=sexe][value=${der.sexe}]`); if (r) r.checked = true; }
@@ -829,20 +854,22 @@ function majNoms(){
 }
 
 /* ---- Envoi par WhatsApp ---- */
-function texteFiche(m){
-  const L = [`*Bilan corporel – CMET International*`, new Date().toLocaleDateString('fr-FR')];
-  if (m.nom) L.push(`Nom : ${m.nom}`);
-  if (m.poids && m.taille) L.push(`Poids / taille : ${fmt(m.poids)} kg / ${m.taille} cm`);
-  if (m.imc) L.push(`IMC : ${fmt(m.imc)} kg/m² – ${m.imcC}`);
-  if (m.pMin) L.push(`Poids conseillé (IMC normal) : ${fmt(m.pMin,0)} à ${fmt(m.pMax,0)} kg`);
-  if (m.ta) L.push(`Tension : ${m.ta} mmHg${m.taN > 1 ? ` (moyenne de ${m.taN} mesures)` : ''} – ${m.taC}`);
-  if (m.taG && m.taD) L.push(`Bras gauche : ${m.taG} · Bras droit : ${m.taD} (bras retenu : ${m.bras === 'G' ? 'gauche' : 'droit'})`);
-  if (m.taApprec) L.push(m.taApprec);
-  if (m.tour) L.push(`Tour de taille : ${fmt(m.tour,0)} cm${m.tourC ? ' – ' + m.tourC : ''}`);
+function texteFiche(m){ return enLangue(m.langue, () => typo(texteFiche_(m))); }
+function texteFiche_(m){
+  const L = [`*${X('Bilan corporel', 'Body check report')} – CMET International*`, dateDoc()];
+  if (m.nom) L.push(`${X('Nom', 'Name')} : ${m.nom}`);
+  if (m.poids && m.taille) L.push(`${X('Poids / taille', 'Weight / height')} : ${fmt(m.poids)} kg / ${m.taille} cm`);
+  if (m.imc) L.push(`${X('IMC', 'BMI')} : ${fmt(m.imc)} kg/m² – ${tr(m.imcC)}`);
+  if (m.pMin) L.push(`${X('Poids conseillé (IMC normal)', 'Healthy weight (normal BMI)')} : ${fmt(m.pMin,0)} ${X('à', 'to')} ${fmt(m.pMax,0)} kg`);
+  if (m.ta) L.push(`${X('Tension', 'Blood pressure')} : ${m.ta} mmHg${m.taN > 1 ? ` (${X('moyenne de', 'average of')} ${m.taN} ${X('mesures', 'readings')})` : ''} – ${tr(m.taC)}`);
+  if (m.taG && m.taD) L.push(`${X('Bras gauche', 'Left arm')} : ${m.taG} · ${X('Bras droit', 'Right arm')} : ${m.taD} (${X('bras retenu', 'arm used')} : ${m.bras === 'G' ? X('gauche', 'left') : X('droit', 'right')})`);
+  if (m.taApprec) L.push(tr(m.taApprec));
+  if (m.tour) L.push(`${X('Tour de taille', 'Waist circumference')} : ${fmt(m.tour,0)} cm${m.tourC ? ' – ' + tr(m.tourC) : ''}`);
   const sm = (m.conseils || []).find(g => g.t === 'Suivi médical');
-  if (sm) { L.push(''); L.push('*Suivi médical*'); sm.l.forEach(x => L.push('• ' + x.replace(/<[^>]+>/g, ''))); }
-  ['Selon vos antécédents', 'Alimentation', 'Activité physique'].forEach(t => { const g = (m.conseils || []).find(x => x.t === t); if (g) { L.push(''); L.push('*' + t + '*'); g.l.slice(0, 3).forEach(x => L.push('• ' + x.replace(/<[^>]+>/g, ''))); } });
-  L.push(''); L.push("Ce bilan est un repère et ne remplace pas une consultation médicale.");
+  if (sm) { L.push(''); L.push('*' + tr('Suivi médical') + '*'); sm.l.forEach(x => L.push('• ' + tr(x).replace(/<[^>]+>/g, ''))); }
+  ['Selon vos antécédents', 'Alimentation', 'Activité physique'].forEach(t => { const g = (m.conseils || []).find(x => x.t === t); if (g) { L.push(''); L.push('*' + tr(t) + '*'); g.l.slice(0, 3).forEach(x => L.push('• ' + tr(x).replace(/<[^>]+>/g, ''))); } });
+  if (m.prochain) { L.push(''); L.push(`${X('Prochain contrôle conseillé', 'Recommended next check-up')} : ${frJ(m.prochain)}`); }
+  L.push(''); L.push(X('Ce bilan est un repère et ne remplace pas une consultation médicale.', 'This check is a guide and does not replace a medical consultation.'));
   L.push('CMET International – Jacqueville, Quartier Mambé – (+225) 01 70 78 57 59 – https://cmetinternational-ci.com');
   return L.join('\n');
 }
@@ -946,7 +973,9 @@ function afficherRappels(){
 }
 function rappelWA(id){
   const c = clients.find(x => x.id === id); if (!c) return;
-  const t = `Bonjour ${c.nom || ''},\nLe CMET International vous rappelle votre contrôle bien-être (tension, IMC) prévu le ${frJ(c.prochain)}.\nVenez quand vous voulez aux heures d'ouverture, ou répondez à ce message pour fixer un rendez-vous.\nCMET International – Jacqueville, Quartier Mambé – (+225) 01 70 78 57 59`;
+  const t = c.langue === 'en'
+    ? `Hello ${c.nom || ''},\nCMET International reminds you of your wellness check-up (blood pressure, BMI) due on ${frJ(c.prochain)}.\nCome by any time during opening hours, or reply to this message to book an appointment.\nCMET International – Jacqueville, Quartier Mambé – (+225) 01 70 78 57 59`
+    : `Bonjour ${c.nom || ''},\nLe CMET International vous rappelle votre contrôle bien-être (tension, IMC) prévu le ${frJ(c.prochain)}.\nVenez quand vous voulez aux heures d'ouverture, ou répondez à ce message pour fixer un rendez-vous.\nCMET International – Jacqueville, Quartier Mambé – (+225) 01 70 78 57 59`;
   if (ouvrirWA(c.tel, t)) { c.rappelEnvoye = isoJ(new Date()); sauverClients(); }
 }
 
@@ -1009,6 +1038,7 @@ function lierClient(m){
   if (!c) { c = {id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), num: nouveauNum(), cree: new Date().toLocaleDateString('fr-FR'), notes: ''}; clients.push(c); }
   if (m.nom) c.nom = m.nom; if (m.tel) c.tel = m.tel; if (m.email) c.email = m.email;
   if (m.sexe) c.sexe = m.sexe; if (m.age) c.age = m.age; if (m.taille) c.taille = m.taille;
+  if (m.langue) c.langue = m.langue;
   if (m.naissance) c.naissance = m.naissance; if (m.abonne !== undefined) c.abonne = m.abonne;
   if ($('prochain') && $('prochain').value && m === dernier) c.prochain = $('prochain').value;
   if (m.atcd) c.atcd = m.atcd; if (m.traitement !== undefined) c.traitement = m.traitement; if (m.autres !== undefined) c.autres = m.autres;
@@ -1097,6 +1127,7 @@ function ouvrirDossier(id){
       <label>Sexe<select data-k="sexe"><option value="">—</option><option value="F"${c.sexe === 'F' ? ' selected' : ''}>Femme</option><option value="H"${c.sexe === 'H' ? ' selected' : ''}>Homme</option></select></label>
       <label>Date de naissance<input data-k="naissance" type="date" value="${esc(c.naissance || '')}"></label>
       <label>Âge (dernière visite)<input data-k="age" type="number" value="${c.naissance && ageDe(c.naissance) !== null ? ageDe(c.naissance) : c.age ?? ''}"></label>
+      <label>Langue<select data-k="langue"><option value="fr">Français</option><option value="en"${c.langue === 'en' ? ' selected' : ''}>English</option></select></label>
       <label>Abonné<select data-k="abonne"><option value="">Non</option><option value="1"${c.abonne ? ' selected' : ''}>Oui</option></select></label>
       <label>Prochain contrôle<input data-k="prochain" type="date" value="${esc(c.prochain || '')}"></label>
       <label>Taille (cm)<input data-k="taille" type="number" value="${c.taille ?? ''}"></label>
@@ -1135,7 +1166,7 @@ function mesurePour(id){
   if (c.sexe) { const r = document.querySelector(`input[name=sexe][value=${c.sexe}]`); if (r) r.checked = true; }
   setAtcd(c.atcd); $('traitement').value = c.traitement || ''; $('autres').value = c.autres || '';
   if (c.naissance) { $('naissance').value = c.naissance; const a = ageDe(c.naissance); if (a !== null) $('age').value = a; }
-  $('abonne').checked = !!c.abonne;
+  $('abonne').checked = !!c.abonne; $('langue').value = c.langue || 'fr';
   fermerVoile('vDossier'); calculer(); window.scrollTo(0, 0); $('poids').focus();
 }
 function supprimerDossier(id){
@@ -1173,12 +1204,20 @@ function dossierHTML(c){
     <p style="margin-top:12px;font-size:12px">Ce suivi est un repère et ne remplace pas une consultation médicale. Repères : IMC et tour de taille (OMS), tension (ESH 2023).</p>
     ${PIED}`;
 }
-function texteDossier(c){
-  const h = mesuresDe(c), d = h.at(-1) || {}, ev = evolTexte(h);
-  const L = [`*Suivi bien-être – CMET International*`, `Dossier ${c.num}${c.nom ? ' – ' + c.nom : ''}`, `${h.length} visite${h.length > 1 ? 's' : ''}${h.length ? ' depuis le ' + String(h[0].date).split(' ')[0] : ''}`];
-  if (d.date) { L.push(''); L.push(`*Dernière visite (${String(d.date).split(' ')[0]})*`); if (d.poids) L.push(`Poids : ${fmt(d.poids)} kg`); if (d.imc) L.push(`IMC : ${fmt(d.imc)} – ${d.imcC}`); if (d.ta) L.push(`Tension : ${d.ta} mmHg – ${d.taC}`); if (d.tour) L.push(`Tour de taille : ${fmt(d.tour, 0)} cm`); }
-  if (ev.length) { L.push(''); L.push('*Évolution depuis la première visite*'); ev.forEach(x => L.push('• ' + x)); }
-  L.push(''); L.push("Ce suivi est un repère et ne remplace pas une consultation médicale.");
+function texteDossier(c){ return enLangue(c.langue, () => typo(texteDossier_(c))); }
+function texteDossier_(c){
+  const h = mesuresDe(c), d = h.at(-1) || {}, a = h[0] || {};
+  const jour = x => String(x || '').split(' ')[0];
+  const L = [`*${X('Suivi bien-être', 'Wellness follow-up')} – CMET International*`, `${X('Dossier', 'File')} ${c.num}${c.nom ? ' – ' + c.nom : ''}`, `${h.length} ${X('visite', 'visit')}${h.length > 1 ? 's' : ''}${h.length ? ' ' + X('depuis le', 'since') + ' ' + jour(a.date) : ''}`];
+  if (d.date) { L.push(''); L.push(`*${X('Dernière visite', 'Last visit')} (${jour(d.date)})*`); if (d.poids) L.push(`${X('Poids', 'Weight')} : ${fmt(d.poids)} kg`); if (d.imc) L.push(`${X('IMC', 'BMI')} : ${fmt(d.imc)} – ${tr(d.imcC)}`); if (d.ta) L.push(`${X('Tension', 'Blood pressure')} : ${d.ta} mmHg – ${tr(d.taC)}`); if (d.tour) L.push(`${X('Tour de taille', 'Waist circumference')} : ${fmt(d.tour, 0)} cm`); }
+  if (h.length >= 2) {
+    L.push(''); L.push(`*${X('Évolution depuis la première visite', 'Progress since your first visit')}*`);
+    if (a.poids && d.poids) L.push(`• ${X('Poids', 'Weight')} : ${fmt(a.poids)} → ${fmt(d.poids)} kg (${d.poids - a.poids >= 0 ? '+' : '−'}${fmt(Math.abs(d.poids - a.poids))} kg)`);
+    if (a.imc && d.imc) L.push(`• ${X('IMC', 'BMI')} : ${fmt(a.imc)} → ${fmt(d.imc)}`);
+    if (a.ta && d.ta) L.push(`• ${X('Tension', 'Blood pressure')} : ${a.ta} → ${d.ta} mmHg`);
+    if (a.tour && d.tour) L.push(`• ${X('Tour de taille', 'Waist circumference')} : ${fmt(a.tour, 0)} → ${fmt(d.tour, 0)} cm`);
+  }
+  L.push(''); L.push(X('Ce suivi est un repère et ne remplace pas une consultation médicale.', 'This follow-up is a guide and does not replace a medical consultation.'));
   L.push('CMET International – Jacqueville, Quartier Mambé – (+225) 01 70 78 57 59 – https://cmetinternational-ci.com');
   return L.join('\n');
 }
@@ -1196,12 +1235,12 @@ function ouvrirWA(tel, texte){
 function envoyerEmail(){
   const m = calculer(); if (!verifier(m)) return;
   if (!m.email && !confirm("Aucune adresse e-mail saisie. Ouvrir quand même la messagerie (vous saisirez l'adresse) ?")) return;
-  ouvrirMail(m.email, 'Votre bilan corporel – CMET International', texteFiche(m));
+  ouvrirMail(m.email, m.langue === 'en' ? 'Your body check report – CMET International' : 'Votre bilan corporel – CMET International', texteFiche(m));
 }
 function envoyerDossier(id, via){
   const c = clients.find(x => x.id === id); if (!c) return;
   if (via === 'wa') ouvrirWA(c.tel, texteDossier(c));
-  else { if (!c.email && !confirm("Aucune adresse e-mail dans le dossier. Ouvrir quand même la messagerie ?")) return; ouvrirMail(c.email, 'Votre suivi bien-être – CMET International', texteDossier(c)); }
+  else { if (!c.email && !confirm("Aucune adresse e-mail dans le dossier. Ouvrir quand même la messagerie ?")) return; ouvrirMail(c.email, c.langue === 'en' ? 'Your wellness follow-up – CMET International' : 'Votre suivi bien-être – CMET International', texteDossier(c)); }
 }
 
 /* ---- Aperçu avant impression ---- */
@@ -1271,7 +1310,7 @@ function enregistrer(){
   tsCourant = Date.now();
   const cl = lierClient(m);
   try { if (m.praticien) localStorage.setItem('cmet-cs-praticien', m.praticien); } catch (e) {}
-  liste.push({clientId: cl.id, email: m.email, atcd: m.atcd, traitement: m.traitement, praticien: m.praticien, abonne: m.abonne, tarif: m.tarif, paiement, prochain: $('prochain').value, naissance: m.naissance, date: new Date().toLocaleString('fr-FR'), ts: tsCourant, nom: m.nom, tel: m.tel, sexe: m.sexe, tour: m.tour, age: m.age, poids: m.poids, taille: m.taille, pouls: m.pouls, imc: m.imc, imcC: m.imcC, ta: m.ta, taC: m.taC, taMes: m.taMes, rtt: m.rtt, bras: m.bras, taG: m.taG, taD: m.taD, ecartS: m.ecartS});
+  liste.push({clientId: cl.id, email: m.email, atcd: m.atcd, traitement: m.traitement, praticien: m.praticien, abonne: m.abonne, tarif: m.tarif, paiement, langue: m.langue, prochain: $('prochain').value, naissance: m.naissance, date: new Date().toLocaleString('fr-FR'), ts: tsCourant, nom: m.nom, tel: m.tel, sexe: m.sexe, tour: m.tour, age: m.age, poids: m.poids, taille: m.taille, pouls: m.pouls, imc: m.imc, imcC: m.imcC, ta: m.ta, taC: m.taC, taMes: m.taMes, rtt: m.rtt, bras: m.bras, taG: m.taG, taD: m.taD, ecartS: m.ecartS});
   if (paiement) { paiement.mesureTs = tsCourant; if (!paiement.nom) paiement.nom = m.nom; sauverPaie(); }
   sauver(); sauverClients(); afficherListe(); calculer();
   alert('Mesure enregistrée dans le dossier ' + cl.num + ' (' + (cl.nom || 'sans nom') + ').');
@@ -1279,7 +1318,7 @@ function enregistrer(){
 function nouveau(){
   CHAMPS.forEach(id => $(id).value = ''); tsCourant = null;
   [1,2,3,4].forEach(i => $('bras' + i).value = i % 2 ? 'G' : 'D'); setAtcd([]);
-  $('abonne').checked = false; prochainManuel = false; majPraticiens(); paiement = null; $('modePaie').value = 'Espèces'; majPaie();
+  $('abonne').checked = false; $('langue').value = 'fr'; prochainManuel = false; majPraticiens(); paiement = null; $('modePaie').value = 'Espèces'; majPaie();
   document.querySelectorAll('input[name=sexe]').forEach(r => r.checked = false);
   $('consent').checked = false; calculer(); window.scrollTo(0, 0); $('nom').focus();
 }
@@ -1301,43 +1340,47 @@ function vider(){
 function bandesFiche(m){
   const L = [];
   const adulte = (m.age === null || m.age === undefined || m.age >= 18) && !(m.atcd || []).includes('grossesse');
-  if (m.imc && adulte) L.push(`<div>${bande(m.imc, 15, 45, [[18.5,'#1f5fa8'],[25,'#1f8a4c'],[30,'#c9a000'],[35,'#e07b00'],[40,'#b3261e'],[45,'#7a1410']], fmt(m.imc), 'IMC (kg/m²) · ' + esc(m.imcC))}</div>`);
+  if (m.imc && adulte) L.push(`<div>${bande(m.imc, 15, 45, [[18.5,'#1f5fa8'],[25,'#1f8a4c'],[30,'#c9a000'],[35,'#e07b00'],[40,'#b3261e'],[45,'#7a1410']], fmt(m.imc), X('IMC', 'BMI') + ' (kg/m²) · ' + esc(tr(m.imcC)))}</div>`);
   if (m.ta) {
-    L.push(`<div>${bande(m.s, 70, 200, [[90,'#1f5fa8'],[120,'#1f8a4c'],[130,'#4caf6a'],[140,'#c9a000'],[160,'#e07b00'],[180,'#b3261e'],[200,'#7a1410']], m.s, 'Tension systolique (chiffre du haut), mmHg')}</div>`);
-    L.push(`<div>${bande(m.d, 40, 130, [[60,'#1f5fa8'],[80,'#1f8a4c'],[85,'#4caf6a'],[90,'#c9a000'],[100,'#e07b00'],[110,'#b3261e'],[130,'#7a1410']], m.d, 'Tension diastolique (chiffre du bas), mmHg')}</div>`);
+    L.push(`<div>${bande(m.s, 70, 200, [[90,'#1f5fa8'],[120,'#1f8a4c'],[130,'#4caf6a'],[140,'#c9a000'],[160,'#e07b00'],[180,'#b3261e'],[200,'#7a1410']], m.s, X('Tension systolique (chiffre du haut), mmHg', 'Systolic pressure (top number), mmHg'))}</div>`);
+    L.push(`<div>${bande(m.d, 40, 130, [[60,'#1f5fa8'],[80,'#1f8a4c'],[85,'#4caf6a'],[90,'#c9a000'],[100,'#e07b00'],[110,'#b3261e'],[130,'#7a1410']], m.d, X('Tension diastolique (chiffre du bas), mmHg', 'Diastolic pressure (bottom number), mmHg'))}</div>`);
   }
   if (m.tour && (m.sexe === 'F' || m.sexe === 'H')) {
     const [a, b] = m.sexe === 'F' ? [80, 88] : [94, 102];
-    L.push(`<div>${bande(m.tour, 60, 140, [[a,'#1f8a4c'],[b,'#e07b00'],[140,'#b3261e']], fmt(m.tour, 0), 'Tour de taille (cm) · ' + (m.sexe === 'F' ? 'femme' : 'homme'))}</div>`);
+    L.push(`<div>${bande(m.tour, 60, 140, [[a,'#1f8a4c'],[b,'#e07b00'],[140,'#b3261e']], fmt(m.tour, 0), X('Tour de taille (cm) · ', 'Waist circumference (cm) · ') + (m.sexe === 'F' ? X('femme', 'female') : X('homme', 'male')))}</div>`);
   }
-  return L.length ? `<h2>🎨 Vos résultats en couleur</h2><div class="fbandes">${L.join('')}</div>` : '';
+  return L.length ? `<h2>🎨 ${X('Vos résultats en couleur', 'Your results in colour')}</h2><div class="fbandes">${L.join('')}</div>` : '';
 }
-function ficheHTML(m){
-  return `<div class="ent"><img src="${document.querySelector('.logo-img').src}" alt=""><div><h1>Bilan corporel</h1><div>CMET International · ${new Date().toLocaleDateString('fr-FR')}</div></div></div>
+/* En anglais, pas d'espace avant les deux-points */
+const typo = t => LG === 'en' ? t.replace(/ :/g, ':') : t;
+function ficheHTML(m){ return enLangue(m.langue, () => typo(ficheHTML_(m))); }
+function ficheHTML_(m){
+  const sexe = m.sexe === 'H' ? X('Homme', 'Male') : m.sexe === 'F' ? X('Femme', 'Female') : '—';
+  return `<div class="${LG === 'en' ? 'en' : 'fr'}"><div class="ent"><img src="${document.querySelector('.logo-img').src}" alt=""><div><h1>${X('Bilan corporel', 'Body check report')}</h1><div>CMET International · ${dateDoc()}</div></div></div>
     <table>
-      <tr><td><b>Nom</b></td><td>${esc(m.nom || '—')}</td></tr>
-      <tr><td><b>Sexe / âge</b></td><td>${m.sexe === 'H' ? 'Homme' : m.sexe === 'F' ? 'Femme' : '—'} · ${m.age ?? '—'} ans</td></tr>
-      <tr><td><b>Poids / taille</b></td><td>${m.poids ?? '—'} kg / ${m.taille ?? '—'} cm</td></tr>
-      <tr><td><b>IMC</b></td><td>${m.imc ? fmt(m.imc) + ' kg/m² · ' + esc(m.imcC) : '—'}</td></tr>
-      ${m.pMin ? `<tr><td><b>Poids conseillé</b></td><td>${fmt(m.pMin,0)} à ${fmt(m.pMax,0)} kg (IMC normal pour cette taille)</td></tr>` : ''}
-      <tr><td><b>Tension artérielle</b></td><td>${m.ta ? esc(m.ta) + ' mmHg' + (m.taN > 1 ? ` (moyenne de ${m.taN} mesures : ${esc(m.taMes)})` : '') + ' · ' + esc(m.taC) : '—'}</td></tr>
-      ${m.taG && m.taD ? `<tr><td><b>Deux bras</b></td><td>Gauche ${esc(m.taG)} · Droit ${esc(m.taD)} · écart ${m.ecartS} mmHg · bras retenu : ${m.bras === 'G' ? 'gauche' : 'droit'}</td></tr>` : ''}
-      ${m.taApprec ? `<tr><td><b>Appréciation</b></td><td>${esc(m.taApprec)}</td></tr>` : ''}
-      ${m.tour ? `<tr><td><b>Tour de taille</b></td><td>${fmt(m.tour,0)} cm${m.tourC ? ' · ' + esc(m.tourC) : ''}${m.rtt ? ' · rapport tour/taille ' + fmt(m.rtt, 2) : ''}</td></tr>` : ''}
-      ${m.pouls ? `<tr><td><b>Pouls</b></td><td>${m.pouls} battements/min</td></tr>` : ''}
+      <tr><td><b>${X('Nom', 'Name')}</b></td><td>${esc(m.nom || '—')}</td></tr>
+      <tr><td><b>${X('Sexe / âge', 'Sex / age')}</b></td><td>${sexe} · ${m.age ?? '—'} ${X('ans', 'years')}</td></tr>
+      <tr><td><b>${X('Poids / taille', 'Weight / height')}</b></td><td>${m.poids ?? '—'} kg / ${m.taille ?? '—'} cm</td></tr>
+      <tr><td><b>${X('IMC', 'BMI')}</b></td><td>${m.imc ? fmt(m.imc) + ' kg/m² · ' + esc(tr(m.imcC)) : '—'}</td></tr>
+      ${m.pMin ? `<tr><td><b>${X('Poids conseillé', 'Healthy weight')}</b></td><td>${fmt(m.pMin,0)} ${X('à', 'to')} ${fmt(m.pMax,0)} kg (${X('IMC normal pour cette taille', 'normal BMI for this height')})</td></tr>` : ''}
+      <tr><td><b>${X('Tension artérielle', 'Blood pressure')}</b></td><td>${m.ta ? esc(m.ta) + ' mmHg' + (m.taN > 1 ? ` (${X('moyenne de', 'average of')} ${m.taN} ${X('mesures', 'readings')} : ${esc(m.taMes)})` : '') + ' · ' + esc(tr(m.taC)) : '—'}</td></tr>
+      ${m.taG && m.taD ? `<tr><td><b>${X('Deux bras', 'Both arms')}</b></td><td>${X('Gauche', 'Left')} ${esc(m.taG)} · ${X('Droit', 'Right')} ${esc(m.taD)} · ${X('écart', 'difference')} ${m.ecartS} mmHg · ${X('bras retenu', 'arm used')} : ${m.bras === 'G' ? X('gauche', 'left') : X('droit', 'right')}</td></tr>` : ''}
+      ${m.taApprec ? `<tr><td><b>${X('Appréciation', 'Assessment')}</b></td><td>${esc(tr(m.taApprec))}</td></tr>` : ''}
+      ${m.tour ? `<tr><td><b>${X('Tour de taille', 'Waist circumference')}</b></td><td>${fmt(m.tour,0)} cm${m.tourC ? ' · ' + esc(tr(m.tourC)) : ''}${m.rtt ? ' · ' + X('rapport tour/taille', 'waist-to-height ratio') + ' ' + fmt(m.rtt, 2) : ''}</td></tr>` : ''}
+      ${m.pouls ? `<tr><td><b>${X('Pouls', 'Pulse')}</b></td><td>${m.pouls} ${X('battements/min', 'beats/min')}</td></tr>` : ''}
     </table>
     ${bandesFiche(m)}
-    ${m.hist && m.hist.length ? (() => { const der = m.hist[m.hist.length - 1]; return `<h2>📈 Évolution depuis le ${esc(der.date)}</h2><p>Poids : ${der.poids ?? '—'} → ${m.poids ?? '—'} kg · IMC : ${der.imc ? fmt(der.imc) : '—'} → ${m.imc ? fmt(m.imc) : '—'} · Tension : ${esc(der.ta || '—')} → ${esc(m.ta || '—')} mmHg</p>`; })() : ''}
-    ${m.alertes.length ? '<h2>Points d\'attention</h2>' + m.alertes.map(a => `<p>• ${esc(a)}</p>`).join('') : ''}
-    ${m.atcd && m.atcd.length ? `<p><b>Antécédents déclarés :</b> ${m.atcd.map(k => esc(ATCD_NOMS[k] || k)).join(' · ')}</p>` : ''}
-    ${m.conseils.filter(g => !g.interne).map(g => `<h2>${g.ico} ${g.t}</h2>` + g.l.map(x => `<p style="margin:3px 0">• ${x}</p>`).join('')).join('')}
-    ${m.prochain ? `<h2>📅 Prochain contrôle conseillé</h2><p>Le <b>${frJ(m.prochain)}</b> au CMET International.</p>` : ''}
-    ${(() => { const c = trouverClient(m.nom, m.tel); return c && c.objPoids && m.poids ? `<h2>🎯 Votre objectif</h2><p>Poids cible : ${fmt(c.objPoids)} kg · aujourd'hui ${fmt(m.poids)} kg${m.poids > c.objPoids ? ` · encore ${fmt(m.poids - c.objPoids)} kg` : ' · objectif atteint 🎉'}</p>` : ''; })()}
-    <h2>Tableaux de référence</h2><div class="refs" style="display:block">${tableaux(m)}</div>
-    <div class="signature"><div>Bilan réalisé par : ${esc(m.praticien || '……………………')}<br>CMET International</div><div>Signature et cachet</div></div>
-    <p style="font-size:11px;color:#555;margin-top:8px">Vos données sont conservées par CMET International uniquement pour votre suivi. Vous pouvez demander à tout moment leur consultation ou leur suppression.</p>
-    <p style="margin-top:12px;font-size:12px">Ce bilan est un repère et ne remplace pas une consultation médicale. Une seule mesure de tension ne permet pas de poser un diagnostic. Repères : IMC, tour de taille et activité physique (OMS), tension (ESH 2023).</p>
-    <div class="pied">RCCM CI-DAB-01-2024-M-01813 · NCC 2129452S · Agrément n°000236/MSHPCMU/CAB du 02 juin 2026<br>Jacqueville, Quartier Mambé, Côte d'Ivoire · Tél./WhatsApp (+225) 01 70 78 57 59 et 07 88 74 67 26 · cmetinternational@gmail.com<br>https://cmetinternational-ci.com</div>`;
+    ${m.hist && m.hist.length ? (() => { const der = m.hist[m.hist.length - 1]; return `<h2>📈 ${X('Évolution depuis le', 'Progress since')} ${esc(String(der.date).split(' ')[0])}</h2><p>${X('Poids', 'Weight')} : ${der.poids ?? '—'} → ${m.poids ?? '—'} kg · ${X('IMC', 'BMI')} : ${der.imc ? fmt(der.imc) : '—'} → ${m.imc ? fmt(m.imc) : '—'} · ${X('Tension', 'Blood pressure')} : ${esc(der.ta || '—')} → ${esc(m.ta || '—')} mmHg</p>`; })() : ''}
+    ${m.alertes.length ? `<h2>${X("Points d'attention", 'Points of attention')}</h2>` + m.alertes.map(a => `<p>• ${esc(tr(a))}</p>`).join('') : ''}
+    ${m.atcd && m.atcd.length ? `<p><b>${X('Antécédents déclarés', 'Declared medical history')} :</b> ${m.atcd.map(k => esc(atcdNom(k))).join(' · ')}</p>` : ''}
+    ${m.conseils.filter(g => !g.interne).map(g => `<h2>${g.ico} ${tr(g.t)}</h2>` + g.l.map(x => `<p style="margin:3px 0">• ${tr(x)}</p>`).join('')).join('')}
+    ${m.prochain ? `<h2>📅 ${X('Prochain contrôle conseillé', 'Recommended next check-up')}</h2><p>${X('Le', 'On')} <b>${frJ(m.prochain)}</b> ${X('au CMET International.', 'at CMET International.')}</p>` : ''}
+    ${(() => { const c = trouverClient(m.nom, m.tel); return c && c.objPoids && m.poids ? `<h2>🎯 ${X('Votre objectif', 'Your goal')}</h2><p>${X('Poids cible', 'Target weight')} : ${fmt(c.objPoids)} kg · ${X("aujourd'hui", 'today')} ${fmt(m.poids)} kg${m.poids > c.objPoids ? ` · ${X('encore', 'still')} ${fmt(m.poids - c.objPoids)} kg` : ' · ' + X('objectif atteint', 'goal reached') + ' 🎉'}</p>` : ''; })()}
+    <h2>${X('Tableaux de référence', 'Reference tables')}</h2><div class="refs" style="display:block">${tableaux(m)}</div>
+    <div class="signature"><div>${X('Bilan réalisé par', 'Check carried out by')} : ${esc(m.praticien || '……………………')}<br>CMET International</div><div>${X('Signature et cachet', 'Signature and stamp')}</div></div>
+    <p style="font-size:11px;color:#555;margin-top:8px">${X('Vos données sont conservées par CMET International uniquement pour votre suivi. Vous pouvez demander à tout moment leur consultation ou leur suppression.', 'Your data is kept by CMET International solely for your follow-up. You may ask to see or delete it at any time.')}</p>
+    <p style="margin-top:12px;font-size:12px">${X('Ce bilan est un repère et ne remplace pas une consultation médicale. Une seule mesure de tension ne permet pas de poser un diagnostic. Repères : IMC, tour de taille et activité physique (OMS), tension (ESH 2023).', 'This check is a guide and does not replace a medical consultation. A single blood pressure reading cannot establish a diagnosis. References: BMI, waist circumference and physical activity (WHO), blood pressure (ESH 2023).')}</p>
+    ${PIED}</div>`;
 }
 function verifier(m){ if (!m.imc && !m.ta) { alert('Saisissez au moins le poids et la taille, ou la tension.'); return false; } return true; }
 /* Le pied de page légal est fixé en bas de chaque page ; le tfoot réserve sa place sur chaque page */
