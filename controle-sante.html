@@ -123,6 +123,14 @@
   html.nuit .kpi{background:#0a1d1e;border-color:#2c4a4b} html.nuit .kpi span{color:#b8c9c9} html.nuit .per button{background:#10292a;color:#5fd0c6;border-color:#5fd0c6}
   html.nuit .per button.on{background:#5fd0c6;color:#04201f;border-color:#5fd0c6} html.nuit .barres div i{color:#e6eeee}
   html.nuit .rap{background:#2e2010} html.nuit .prog{background:#2c4a4b}
+  .paie{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+  .paie select{font:inherit;font-size:16px;padding:.45em .5em;border:2px solid #cfd8d8;border-radius:10px;background:#fff;color:#222}
+  .paie button{font:inherit;font-weight:700;font-size:15px;padding:.55em .9em;border-radius:10px;border:none;background:#1f8a4c;color:#fff;cursor:pointer}
+  .paie button.annul{background:#eee;color:#333}
+  .paye{font-weight:700;color:#1f8a4c} .apayer{font-weight:700;color:#b35f00}
+  .btn-encaisser{font:inherit;font-size:13px;font-weight:700;padding:.3em .6em;border-radius:8px;border:none;background:#1f8a4c;color:#fff;cursor:pointer}
+  html.nuit .paie select{background:#0a1d1e;color:#fff;border-color:#2c4a4b} html.nuit .paie button.annul{background:#26403f;color:#e6eeee}
+  html.nuit .paye{color:#5fd68f} html.nuit .apayer{color:#ffb347}
   .b5{background:#1f8a4c;color:#fff}
   .suivi{margin-top:12px;border:2px dashed var(--teal);border-radius:12px;padding:12px 14px;background:#f2f8f8}
   .suivi h4{color:var(--teal);font-size:17px;margin-bottom:6px}
@@ -343,6 +351,11 @@
       </div>
       <label class="cons"><input type="checkbox" id="abonne"> Client abonné au CMET</label>
       <div class="tarif" id="tarif"></div>
+      <div class="paie" id="paie">
+        <select id="modePaie" aria-label="Mode de paiement"><option>Espèces</option><option>Mobile Money</option><option>Carte bancaire</option><option value="Offert">Offert (gratuit)</option></select>
+        <button type="button" id="bPaye" onclick="confirmerPaiement()">✅ Confirmer le paiement</button>
+        <span id="etatPaie"></span>
+      </div>
       <label class="cons"><input type="checkbox" id="consent"> La personne accepte que ses mesures soient enregistrées sur cet appareil pour son suivi au CMET.</label>
       <div class="actions">
         <button class="b1" onclick="enregistrer()">Enregistrer</button>
@@ -844,8 +857,33 @@ function delaiProchain(m){
   if ((m.imc && m.imc >= 25) || m.tourN >= 1) return {j: 90, r: 'suivi du poids'};
   return {j: 365, r: 'résultats normaux'};
 }
+let paiement = null;   // {mode, montant, le} une fois le paiement confirmé
+function majPaie(){
+  const m = dernier || {tarif: TARIF_NON_ABONNE};
+  if (paiement) {
+    $('etatPaie').innerHTML = `<span class="paye">✔ ${paiement.mode === 'Offert' ? 'Bilan offert' : 'Payé : ' + fcfa(paiement.montant) + ' (' + esc(paiement.mode) + ')'}</span>`;
+    $('bPaye').textContent = 'Annuler'; $('bPaye').className = 'annul'; $('modePaie').disabled = true;
+  } else {
+    $('etatPaie').innerHTML = `<span class="apayer">Non encaissé</span>`;
+    $('bPaye').textContent = '✅ Confirmer le paiement'; $('bPaye').className = ''; $('modePaie').disabled = false;
+  }
+}
+function confirmerPaiement(){
+  if (paiement) { if (!confirm('Annuler la confirmation du paiement ?')) return; paiement = null; }
+  else {
+    const m = calculer(), mode = $('modePaie').value;
+    const montant = mode === 'Offert' ? 0 : m.tarif;
+    if (!confirm(mode === 'Offert' ? 'Confirmer que ce bilan est offert (0 FCFA) ?' : `Confirmer l'encaissement de ${fcfa(montant)} en ${mode} ?`)) return;
+    paiement = {mode, montant, le: new Date().toLocaleString('fr-FR')};
+  }
+  // si la mesure est déjà enregistrée, on met à jour son paiement
+  const e = tsCourant && liste.find(x => x.ts === tsCourant);
+  if (e) { e.paiement = paiement; sauver(); afficherListe(); }
+  majPaie();
+}
 function majTarifProchain(m){
   $('tarif').innerHTML = `Bilan imprimé : <b>${fcfa(m.tarif)}</b> (${m.abonne ? 'client abonné' : 'client non abonné'}) — à encaisser avant l'impression.`;
+  majPaie();
   if (!m.imc && !m.ta) { $('prochainAide').textContent = '(proposé selon les résultats, modifiable)'; return; }
   const dl = delaiProchain(m);
   const prop = new Date(); prop.setDate(prop.getDate() + dl.j);
@@ -909,7 +947,10 @@ function afficherStats(){
   const der = [...ids].map(id => M.filter(m => m.clientId === id).sort((a, b) => (a.ts || 0) - (b.ts || 0)).at(-1));
   const pct = f => der.length ? Math.round(der.filter(f).length / der.length * 100) + ' %' : '—';
   const n = m => { if (!m.ta) return null; const [a, b] = m.ta.split('/').map(Number); return classeTA(a, b).n; };
-  const recettes = M.reduce((a, m) => a + (m.tarif || 0), 0);
+  const encaisse = M.filter(m => m.paiement).reduce((a, m) => a + (m.paiement.montant || 0), 0);
+  const nonPayes = M.filter(m => !m.paiement && m.tarif), aEncaisser = nonPayes.reduce((a, m) => a + m.tarif, 0);
+  const offerts = M.filter(m => m.paiement && m.paiement.mode === 'Offert').length;
+  const parMode = ['Espèces', 'Mobile Money', 'Carte bancaire'].map(k => [k, M.filter(m => m.paiement && m.paiement.mode === k).reduce((a, m) => a + m.paiement.montant, 0)]).filter(x => x[1]);
   const auj = isoJ(new Date()), retard = clients.filter(c => c.prochain && c.prochain < auj).length;
   // bilans par mois (6 derniers mois)
   const mois = Array.from({length: 6}, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + k, 1); return {d, n: liste.filter(m => { const x = new Date(m.ts || 0); return x.getFullYear() === d.getFullYear() && x.getMonth() === d.getMonth(); }).length}; });
@@ -920,12 +961,14 @@ function afficherStats(){
     <div class="kpi"><b>${pct(m => n(m) !== null && n(m) >= 3)}</b><span>avec une tension élevée (grade 1 ou plus)</span></div>
     <div class="kpi"><b>${pct(m => m.imc && m.imc >= 25)}</b><span>en surpoids ou obésité (IMC ≥ 25)</span></div>
     <div class="kpi"><b>${pct(m => (m.atcd || []).length > 0)}</b><span>avec au moins un antécédent</span></div>
-    <div class="kpi"><b>${fcfa(recettes)}</b><span>valeur des bilans (tarif prévu)</span></div>
+    <div class="kpi"><b class="paye">${fcfa(encaisse)}</b><span>encaissé${parMode.length ? ' · ' + parMode.map(x => x[0] + ' ' + fcfa(x[1])).join(' · ') : ''}</span></div>
+    <div class="kpi"><b class="${aEncaisser ? 'apayer' : ''}">${fcfa(aEncaisser)}</b><span>à encaisser (${nonPayes.length} bilan${nonPayes.length > 1 ? 's' : ''} non payé${nonPayes.length > 1 ? 's' : ''})</span></div>
+    <div class="kpi"><b>${offerts}</b><span>bilan${offerts > 1 ? 's' : ''} offert${offerts > 1 ? 's' : ''}</span></div>
     <div class="kpi"><b class="${retard ? 'ko' : ''}">${retard}</b><span>contrôles en retard</span></div>
   </div>
   <div class="barres">${mois.map(x => `<div style="height:${x.n / mx * 100}%"><i>${x.n}</i></div>`).join('')}</div>
   <div class="barres-l">${mois.map(x => `<span>${x.d.toLocaleDateString('fr-FR', {month: 'short'})}</span>`).join('')}</div>
-  <p class="avert">Pourcentages calculés sur la dernière mesure de chaque client de la période. « Valeur des bilans » = tarif prévu de chaque bilan enregistré, pas un encaissement vérifié : la caisse reste la référence.</p>`;
+  <p class="avert">Pourcentages calculés sur la dernière mesure de chaque client de la période. « Encaissé » = paiements confirmés dans cet outil ; la caisse reste la référence comptable.</p>`;
 }
 
 /* ==================== DOSSIERS CLIENTS ==================== */
@@ -991,8 +1034,16 @@ function graphesHTML(h){
     <div class="graph"><h4>Tension (mmHg)</h4>${courbe(h, [{f: taS, c: '#b3261e', n: 'Systolique'}, {f: taD, c: '#1f5fa8', n: 'Diastolique'}], 'mmHg')}</div>
     <div class="graph"><h4>Tour de taille (cm)</h4>${courbe(h, [{f: m => m.tour || null, c: '#7a1f2b', n: 'Tour'}], 'cm')}</div></div>`;
 }
+function encaisserMesure(ts){
+  const e = liste.find(x => x.ts === ts); if (!e) return;
+  const r = prompt(`Encaisser ${fcfa(e.tarif)} (${e.date}).\nMode de paiement : 1 = Espèces, 2 = Mobile Money, 3 = Carte bancaire, 4 = Offert`, '1');
+  const mode = {1: 'Espèces', 2: 'Mobile Money', 3: 'Carte bancaire', 4: 'Offert'}[String(r).trim()];
+  if (!mode) return;
+  e.paiement = {mode, montant: mode === 'Offert' ? 0 : e.tarif, le: new Date().toLocaleString('fr-FR')};
+  sauver(); afficherListe(); if (dosId) ouvrirDossier(dosId);
+}
 function tableHist(h){
-  return `<table><tr><th>Date</th><th>Poids</th><th>IMC</th><th>Tension</th><th>Tour</th><th>Pouls</th><th>Praticien</th></tr>${h.slice().reverse().map(m => `<tr><td>${esc(m.date)}</td><td>${m.poids ?? '—'} kg</td><td>${m.imc ? fmt(m.imc) + '<br><small>' + esc(m.imcC || '') + '</small>' : '—'}</td><td>${esc(m.ta || '—')}${m.taC ? '<br><small>' + esc(m.taC) + '</small>' : ''}</td><td>${m.tour ? fmt(m.tour, 0) + ' cm' : '—'}</td><td>${m.pouls ?? '—'}</td><td>${esc(m.praticien || '—')}</td></tr>`).join('')}</table>`;
+  return `<table><tr><th>Date</th><th>Poids</th><th>IMC</th><th>Tension</th><th>Tour</th><th>Pouls</th><th>Praticien</th><th>Paiement</th></tr>${h.slice().reverse().map(m => `<tr><td>${esc(m.date)}</td><td>${m.poids ?? '—'} kg</td><td>${m.imc ? fmt(m.imc) + '<br><small>' + esc(m.imcC || '') + '</small>' : '—'}</td><td>${esc(m.ta || '—')}${m.taC ? '<br><small>' + esc(m.taC) + '</small>' : ''}</td><td>${m.tour ? fmt(m.tour, 0) + ' cm' : '—'}</td><td>${m.pouls ?? '—'}</td><td>${esc(m.praticien || '—')}</td><td>${m.paiement ? `<span class="paye">${m.paiement.mode === 'Offert' ? 'Offert' : fcfa(m.paiement.montant)}</span><br><small>${esc(m.paiement.mode)}</small>` : m.tarif ? `<span class="apayer">${fcfa(m.tarif)}</span><br><button class="btn-encaisser" onclick="encaisserMesure(${m.ts})">Encaisser</button>` : '—'}</td></tr>`).join('')}</table>`;
 }
 function evolTexte(h){
   if (h.length < 2) return '';
@@ -1198,21 +1249,21 @@ function enregistrer(){
   tsCourant = Date.now();
   const cl = lierClient(m);
   try { if (m.praticien) localStorage.setItem('cmet-cs-praticien', m.praticien); } catch (e) {}
-  liste.push({clientId: cl.id, email: m.email, atcd: m.atcd, traitement: m.traitement, praticien: m.praticien, abonne: m.abonne, tarif: m.tarif, prochain: $('prochain').value, naissance: m.naissance, date: new Date().toLocaleString('fr-FR'), ts: tsCourant, nom: m.nom, tel: m.tel, sexe: m.sexe, tour: m.tour, age: m.age, poids: m.poids, taille: m.taille, pouls: m.pouls, imc: m.imc, imcC: m.imcC, ta: m.ta, taC: m.taC, taMes: m.taMes, rtt: m.rtt, bras: m.bras, taG: m.taG, taD: m.taD, ecartS: m.ecartS});
+  liste.push({clientId: cl.id, email: m.email, atcd: m.atcd, traitement: m.traitement, praticien: m.praticien, abonne: m.abonne, tarif: m.tarif, paiement, prochain: $('prochain').value, naissance: m.naissance, date: new Date().toLocaleString('fr-FR'), ts: tsCourant, nom: m.nom, tel: m.tel, sexe: m.sexe, tour: m.tour, age: m.age, poids: m.poids, taille: m.taille, pouls: m.pouls, imc: m.imc, imcC: m.imcC, ta: m.ta, taC: m.taC, taMes: m.taMes, rtt: m.rtt, bras: m.bras, taG: m.taG, taD: m.taD, ecartS: m.ecartS});
   sauver(); sauverClients(); afficherListe(); calculer();
   alert('Mesure enregistrée dans le dossier ' + cl.num + ' (' + (cl.nom || 'sans nom') + ').');
 }
 function nouveau(){
   CHAMPS.forEach(id => $(id).value = ''); tsCourant = null;
   [1,2,3,4].forEach(i => $('bras' + i).value = i % 2 ? 'G' : 'D'); setAtcd([]);
-  $('abonne').checked = false; prochainManuel = false; majPraticiens();
+  $('abonne').checked = false; prochainManuel = false; majPraticiens(); paiement = null; $('modePaie').value = 'Espèces'; majPaie();
   document.querySelectorAll('input[name=sexe]').forEach(r => r.checked = false);
   $('consent').checked = false; calculer(); window.scrollTo(0, 0); $('nom').focus();
 }
 function exporter(){
   if (!liste.length) { alert('La liste est vide.'); return; }
-  const L = [['Date','Nom','WhatsApp','Sexe','Âge','Tour de taille (cm)','Rapport tour/taille','Poids (kg)','Taille (cm)','Pouls','IMC','Catégorie IMC','Tension retenue (mmHg)','Bras retenu','Bras gauche','Bras droit','Écart systolique','Mesures de tension','Catégorie tension','Praticien','Abonné','Tarif bilan (FCFA)','Prochain contrôle','Antécédents']]
-    .concat(liste.map(m => [m.date, m.nom, m.tel, m.sexe, m.age, m.tour, m.rtt ? fmt(m.rtt, 2) : '', m.poids, m.taille, m.pouls, m.imc ? fmt(m.imc) : '', m.imcC, m.ta, m.bras === 'G' ? 'Gauche' : m.bras === 'D' ? 'Droit' : '', m.taG, m.taD, m.ecartS, m.taMes, m.taC, m.praticien, m.abonne ? 'Oui' : 'Non', m.tarif, frJ(m.prochain), (m.atcd || []).map(k => ATCD_NOMS[k] || k).join(', ')]));
+  const L = [['Date','Nom','WhatsApp','Sexe','Âge','Tour de taille (cm)','Rapport tour/taille','Poids (kg)','Taille (cm)','Pouls','IMC','Catégorie IMC','Tension retenue (mmHg)','Bras retenu','Bras gauche','Bras droit','Écart systolique','Mesures de tension','Catégorie tension','Praticien','Abonné','Tarif bilan (FCFA)','Prochain contrôle','Antécédents','Paiement','Mode de paiement','Montant encaissé (FCFA)']]
+    .concat(liste.map(m => [m.date, m.nom, m.tel, m.sexe, m.age, m.tour, m.rtt ? fmt(m.rtt, 2) : '', m.poids, m.taille, m.pouls, m.imc ? fmt(m.imc) : '', m.imcC, m.ta, m.bras === 'G' ? 'Gauche' : m.bras === 'D' ? 'Droit' : '', m.taG, m.taD, m.ecartS, m.taMes, m.taC, m.praticien, m.abonne ? 'Oui' : 'Non', m.tarif, frJ(m.prochain), (m.atcd || []).map(k => ATCD_NOMS[k] || k).join(', '), m.paiement ? 'Payé' : 'Non payé', m.paiement ? m.paiement.mode : '', m.paiement ? m.paiement.montant : '']));
   const csv = '﻿' + L.map(l => l.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
@@ -1252,7 +1303,17 @@ function ficheHTML(m){
 }
 function verifier(m){ if (!m.imc && !m.ta) { alert('Saisissez au moins le poids et la taille, ou la tension.'); return false; } return true; }
 function imprimerHTML(h){ $('fiche').innerHTML = h; window.print(); }
-function imprimer(){ const m = calculer(); if (!verifier(m)) return; if (!confirm(`Bilan imprimé : ${fcfa(m.tarif)} (${m.abonne ? 'abonné' : 'non abonné'}). Le paiement a-t-il été encaissé ?`)) return; imprimerHTML(ficheHTML(m)); }
+function imprimer(){
+  const m = calculer(); if (!verifier(m)) return;
+  if (!paiement) {
+    if (!confirm(`Le paiement n'est pas confirmé (${fcfa(m.tarif)}, ${m.abonne ? 'abonné' : 'non abonné'}).\n\nConfirmer maintenant l'encaissement en « ${$('modePaie').value} » puis imprimer ?`)) return;
+    const mode = $('modePaie').value;
+    paiement = {mode, montant: mode === 'Offert' ? 0 : m.tarif, le: new Date().toLocaleString('fr-FR')};
+    const e = tsCourant && liste.find(x => x.ts === tsCourant); if (e) { e.paiement = paiement; sauver(); afficherListe(); }
+    majPaie();
+  }
+  imprimerHTML(ficheHTML(m));
+}
 function apercu(){ const m = calculer(); if (verifier(m)) ouvrirApercu(ficheHTML(m), 'fiche'); }
 migrer(); sauverClients(); sauver();
 afficherListe(); calculer();
