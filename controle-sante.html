@@ -170,6 +170,10 @@
   .ccarte ul{margin:0;padding:.6em .9em .7em 1.9em;font-size:15.5px;line-height:1.45}
   .ccarte li{margin:.3em 0}
   html.nuit .ccarte{background:#0a1d1e;border-color:#2c4a4b} html.nuit #conseils .ccarte h3{color:#fff}
+  .fbandes{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+  .fbandes .bande .lbl{color:#333}
+  .fbandes .bande .tri b{background:#111!important;color:#fff!important}
+  .fbandes .bande .tri i{border-top-color:#111!important}
   .refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
   table.ref{width:100%;border-collapse:collapse;font-size:15px}
   table.ref th{background:var(--teal);color:#fff;padding:.45em .5em;text-align:left}
@@ -282,7 +286,8 @@
     #fiche h2{font-size:18px;color:#006668;margin-top:14px}
     #fiche td{font-size:15px;padding:6px 4px}
     #fiche .pied{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #999;padding-top:4px;font-size:9px;color:#444;line-height:1.35}
-    #fiche{padding-bottom:22mm!important}
+    #fiche table.mise{width:100%;border-collapse:collapse}
+    #fiche table.mise>tbody>tr>td,#fiche table.mise>tfoot>tr>td{padding:0!important;border:none!important}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     #fiche .refs>div{margin-bottom:8px;break-inside:avoid}
     #fiche table.ref td,#fiche table.ref th{font-size:12px;padding:3px 5px}
@@ -1275,6 +1280,20 @@ function vider(){
 }
 
 /* ---- Fiche imprimée (A5) ---- */
+function bandesFiche(m){
+  const L = [];
+  const adulte = (m.age === null || m.age === undefined || m.age >= 18) && !(m.atcd || []).includes('grossesse');
+  if (m.imc && adulte) L.push(`<div>${bande(m.imc, 15, 45, [[18.5,'#1f5fa8'],[25,'#1f8a4c'],[30,'#c9a000'],[35,'#e07b00'],[40,'#b3261e'],[45,'#7a1410']], fmt(m.imc), 'IMC (kg/m²) · ' + esc(m.imcC))}</div>`);
+  if (m.ta) {
+    L.push(`<div>${bande(m.s, 70, 200, [[90,'#1f5fa8'],[120,'#1f8a4c'],[130,'#4caf6a'],[140,'#c9a000'],[160,'#e07b00'],[180,'#b3261e'],[200,'#7a1410']], m.s, 'Tension systolique (chiffre du haut), mmHg')}</div>`);
+    L.push(`<div>${bande(m.d, 40, 130, [[60,'#1f5fa8'],[80,'#1f8a4c'],[85,'#4caf6a'],[90,'#c9a000'],[100,'#e07b00'],[110,'#b3261e'],[130,'#7a1410']], m.d, 'Tension diastolique (chiffre du bas), mmHg')}</div>`);
+  }
+  if (m.tour && (m.sexe === 'F' || m.sexe === 'H')) {
+    const [a, b] = m.sexe === 'F' ? [80, 88] : [94, 102];
+    L.push(`<div>${bande(m.tour, 60, 140, [[a,'#1f8a4c'],[b,'#e07b00'],[140,'#b3261e']], fmt(m.tour, 0), 'Tour de taille (cm) · ' + (m.sexe === 'F' ? 'femme' : 'homme'))}</div>`);
+  }
+  return L.length ? `<h2>🎨 Vos résultats en couleur</h2><div class="fbandes">${L.join('')}</div>` : '';
+}
 function ficheHTML(m){
   return `<div class="ent"><img src="${document.querySelector('.logo-img').src}" alt=""><div><h1>Bilan corporel</h1><div>CMET International · ${new Date().toLocaleDateString('fr-FR')}</div></div></div>
     <table>
@@ -1289,6 +1308,7 @@ function ficheHTML(m){
       ${m.tour ? `<tr><td><b>Tour de taille</b></td><td>${fmt(m.tour,0)} cm${m.tourC ? ' · ' + esc(m.tourC) : ''}${m.rtt ? ' · rapport tour/taille ' + fmt(m.rtt, 2) : ''}</td></tr>` : ''}
       ${m.pouls ? `<tr><td><b>Pouls</b></td><td>${m.pouls} battements/min</td></tr>` : ''}
     </table>
+    ${bandesFiche(m)}
     ${m.hist && m.hist.length ? (() => { const der = m.hist[m.hist.length - 1]; return `<h2>📈 Évolution depuis le ${esc(der.date)}</h2><p>Poids : ${der.poids ?? '—'} → ${m.poids ?? '—'} kg · IMC : ${der.imc ? fmt(der.imc) : '—'} → ${m.imc ? fmt(m.imc) : '—'} · Tension : ${esc(der.ta || '—')} → ${esc(m.ta || '—')} mmHg</p>`; })() : ''}
     ${m.alertes.length ? '<h2>Points d\'attention</h2>' + m.alertes.map(a => `<p>• ${esc(a)}</p>`).join('') : ''}
     ${m.atcd && m.atcd.length ? `<p><b>Antécédents déclarés :</b> ${m.atcd.map(k => esc(ATCD_NOMS[k] || k)).join(' · ')}</p>` : ''}
@@ -1302,7 +1322,8 @@ function ficheHTML(m){
     <div class="pied">RCCM CI-DAB-01-2024-M-01813 · NCC 2129452S · Agrément n°000236/MSHPCMU/CAB du 02 juin 2026<br>Jacqueville, Quartier Mambé, Côte d'Ivoire · Tél./WhatsApp (+225) 01 70 78 57 59 et 07 88 74 67 26 · cmetinternational@gmail.com<br>https://cmetinternational-ci.com</div>`;
 }
 function verifier(m){ if (!m.imc && !m.ta) { alert('Saisissez au moins le poids et la taille, ou la tension.'); return false; } return true; }
-function imprimerHTML(h){ $('fiche').innerHTML = h; window.print(); }
+/* Le pied de page légal est fixé en bas de chaque page ; le tfoot réserve sa place sur chaque page */
+function imprimerHTML(h){ $('fiche').innerHTML = `<table class="mise"><tbody><tr><td>${h}</td></tr></tbody><tfoot><tr><td><div style="height:20mm"></div></td></tr></tfoot></table>`; window.print(); }
 function imprimer(){
   const m = calculer(); if (!verifier(m)) return;
   if (!paiement) {
