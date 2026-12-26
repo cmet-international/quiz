@@ -310,7 +310,7 @@ const VIDEO_MERCI = "merci.mp4";    // vidéo de remerciement (mettre "" pour la
    2) QUESTIONS — modifiables : q = question, r = 5 réponses (la 5e est la réponse humoristique),
       ok = numéro de la bonne réponse (0 à 4), info = explication
    ========================================================= */
-const QUESTIONS = [
+const QUESTIONS_1 = [
  {q:"Combien d'os compte le squelette d'un adulte ?", r:["106","206","306","186","Aucune idée, je n'ai jamais compté les miens"], ok:1,
   info:"Le squelette d'un adulte compte 206 os.", cmet:"Au CMET, chaque séance de massage tient compte de l'anatomie de votre corps."},
  {q:"Quel est le plus grand organe du corps humain ?", r:["Le foie","Les poumons","La peau","L'intestin","Le ventre après les fêtes de fin d'année"], ok:2,
@@ -336,6 +336,70 @@ const QUESTIONS = [
  {q:"Avec l'abonnement 10 séances du CMET, combien de séances sont offertes ?", r:["Aucune","1","2","5","Autant que les sourires de l'équipe CMET"], ok:2,
   info:"Avec l'abonnement 10 séances, les 11e et 12e séances sont offertes par le CMET.", cmet:"Avec l'abonnement 30 séances du CMET, 4 séances supplémentaires sont offertes."}
 ];
+
+/* ---------- SÉRIE 2 : Corps humain & bien-être ---------- */
+const QUESTIONS_2 = [
+ {q:"Combien de litres de sang circulent environ dans le corps d'un adulte ?", r:["1 litre","5 litres","10 litres","20 litres","Moins qu'un bidon de bandji, c'est sûr"], ok:1,
+  info:"Un adulte a environ 5 litres de sang (environ 7 % du poids du corps).", cmet:"Au CMET, le massage manuel favorise la détente et le bien-être de tout le corps."},
+ {q:"Au repos, combien de fois par minute bat en moyenne le cœur d'un adulte ?", r:["20 à 40 fois","60 à 100 fois","120 à 160 fois","200 à 220 fois","Ça dépend si le DJ joue du coupé-décalé"], ok:1,
+  info:"Au repos, le cœur d'un adulte bat normalement entre 60 et 100 fois par minute.", cmet:"Le bilan corporel du CMET comprend la mesure de votre tension artérielle."},
+ {q:"Quel est l'os le plus long du corps humain ?", r:["L'humérus","Le tibia","La colonne vertébrale","Le fémur","L'os qu'on garde pour la fin dans le poulet braisé"], ok:3,
+  info:"Le fémur, l'os de la cuisse, est l'os le plus long et le plus solide du corps.", cmet:"Jambes lourdes après une longue journée ? Essayez le fauteuil massant du CMET."},
+ {q:"Combien de muscles compte environ le corps humain ?", r:["Une centaine","Environ 300","Plus de 600","Plus de 5 000","Deux : celui qui travaille et celui qui se repose"], ok:2,
+  info:"Le corps humain compte plus de 600 muscles squelettiques.", cmet:"Au CMET, le massage manuel relaxant aide à dénouer les tensions musculaires."},
+ {q:"Quelle vitamine la peau fabrique-t-elle grâce au soleil ?", r:["La vitamine C","La vitamine D","La vitamine A","La vitamine B12","La vitamine « Je suis noir, le soleil me connaît »"], ok:1,
+  info:"Exposée au soleil, la peau fabrique de la vitamine D, utile notamment à la solidité des os.", cmet:"Au CMET, nos soins du visage prennent soin de votre peau."},
+ {q:"Combien de dents compte un adulte qui a toutes ses dents de sagesse ?", r:["20","28","32","36","Assez pour finir un plat d'alloco tout seul"], ok:2,
+  info:"Un adulte a 32 dents avec les 4 dents de sagesse (28 sans elles). L'enfant a 20 dents de lait.", cmet:"Le CMET vous accueille à Jacqueville, quartier Mambé."},
+ {q:"Quel organe filtre le sang pour fabriquer l'urine ?", r:["Le foie","Les reins","La rate","Le pancréas","La vessie, elle fait tout toute seule"], ok:1,
+  info:"Les deux reins filtrent le sang en continu et éliminent les déchets dans l'urine.", cmet:"Prenez soin de vous toute l'année : le CMET est aussi un centre de remise en forme."},
+ {q:"Combien d'heures de sommeil par nuit sont recommandées pour un adulte ?", r:["4 à 5 heures","7 à 9 heures","10 à 12 heures","2 heures suffisent","Jusqu'à ce que le coq abandonne"], ok:1,
+  info:"Pour un adulte, on recommande en général 7 à 9 heures de sommeil par nuit.", cmet:"Pour vous détendre avant de dormir, découvrez le lit massant Master V4 du CMET."},
+ {q:"En massage, que désigne le « pétrissage » ?", r:["Saisir, soulever et presser les muscles","Un glissement léger de la main à plat","Des tapotements rapides","Un étirement passif des articulations","Préparer la pâte des beignets du matin"], ok:0,
+  info:"Le pétrissage consiste à saisir, soulever et presser les muscles, comme on pétrit une pâte.", cmet:"Le pétrissage fait partie des techniques de massage manuel pratiquées au CMET."},
+ {q:"Quelle part du corps d'un adulte est constituée d'eau ?", r:["Environ 20 %","Environ 40 %","Environ 60 %","Environ 90 %","100 % le jour où il pleut sans parapluie"], ok:2,
+  info:"L'eau représente environ 60 % du poids d'un adulte (un peu moins chez la femme, davantage chez le bébé).", cmet:"Pensez à bien vous hydrater, avant comme après une séance au CMET."},
+ {q:"Quel est le plus petit os du corps humain ?", r:["La rotule","Une phalange du petit orteil","L'étrier, dans l'oreille","Le coccyx","L'os de la tranche de pain"], ok:2,
+  info:"L'étrier, situé dans l'oreille moyenne, mesure environ 3 mm : c'est le plus petit os du corps.", cmet:"Au CMET, chaque séance tient compte de l'anatomie de votre corps."},
+ {q:"Quand le CMET International est-il fermé ?", r:["Tous les samedis","Le dimanche matin seulement","Tout le mois de janvier","Tous les après-midi","Jamais quand il y a un dos à soulager… sauf le dimanche matin"], ok:1,
+  info:"Le CMET est ouvert tous les jours, sauf le dimanche matin : le dimanche, il vous accueille à partir de 14 h.", cmet:"Prenez rendez-vous sur WhatsApp au 01 70 78 57 59."}
+];
+
+/* ---------- SÉRIE 3 : Sport, nutrition & CMET ---------- */
+const QUESTIONS_3 = [
+ {q:"Selon l'OMS, quelle quantité de sel un adulte ne devrait-il pas dépasser par jour ?", r:["5 grammes (une cuillère à café)","15 grammes","25 grammes","50 grammes","Un cube de bouillon par sauce, minimum"], ok:0,
+  info:"L'OMS recommande moins de 5 g de sel par jour, soit environ une cuillère à café.", cmet:"Trop de sel peut faire monter la tension : faites-la mesurer lors de votre bilan corporel au CMET."},
+ {q:"Selon l'OMS, combien de fruits et légumes un adulte devrait-il manger au minimum par jour ?", r:["100 grammes","400 grammes (5 portions)","1 kilo","Aucun","Une banane plantain… sous forme d'alloco"], ok:1,
+  info:"L'OMS recommande au moins 400 g de fruits et légumes par jour, soit environ 5 portions.", cmet:"Envie d'agir sur votre poids ? Découvrez le programme minceur du CMET."},
+ {q:"Combien de kilocalories apporte 1 gramme de matière grasse ?", r:["4 kcal","7 kcal","9 kcal","12 kcal","Assez pour finir la soirée sur la piste de danse"], ok:2,
+  info:"1 g de lipides apporte 9 kcal, contre 4 kcal pour 1 g de glucides ou de protéines.", cmet:"Au CMET, votre bilan corporel calcule votre IMC en quelques minutes."},
+ {q:"Quel muscle est le principal moteur de la respiration ?", r:["Les pectoraux","Le diaphragme","Les abdominaux","Le trapèze","Le muscle qui souffle les bougies du gâteau"], ok:1,
+  info:"Le diaphragme, situé sous les poumons, se contracte à chaque inspiration.", cmet:"Pendant un massage au CMET, une respiration lente aide à mieux se relâcher."},
+ {q:"Quel est le tendon le plus gros et le plus solide du corps ?", r:["Le tendon rotulien","Le tendon du biceps","Le tendon d'Achille","Le tendon de la main","Le tendon de celui qui a dansé toute la nuit"], ok:2,
+  info:"Le tendon d'Achille relie les muscles du mollet au talon : c'est le plus gros et le plus solide du corps.", cmet:"Mollets tendus ? Le massage manuel du CMET travaille aussi les jambes."},
+ {q:"Comment s'appellent les muscles qui forment le mollet ?", r:["Le quadriceps","Le triceps sural","Le biceps fémoral","Le deltoïde","Les muscles « gbaka », toujours pressés"], ok:1,
+  info:"Le triceps sural réunit les deux jumeaux (gastrocnémiens) et le muscle soléaire.", cmet:"Essayez le fauteuil massant du CMET pour détendre vos jambes."},
+ {q:"Quel minéral est indispensable à la solidité des os ?", r:["Le fer","Le sodium","Le calcium","Le zinc","Le minéral « Awoulaba », pour la solidité du style"], ok:2,
+  info:"Le calcium, associé à la vitamine D, est essentiel à la solidité des os et des dents.", cmet:"Au CMET, chaque séance tient compte de l'anatomie de votre corps."},
+ {q:"Comment s'appelle le muscle qui dessine les « tablettes de chocolat » du ventre ?", r:["Le grand dorsal","Le grand droit de l'abdomen","Le grand fessier","L'oblique externe","Le muscle « ventre de fête », en pause jusqu'en janvier"], ok:1,
+  info:"Le grand droit de l'abdomen est le muscle qui forme les « tablettes » visibles sur le ventre.", cmet:"Le CMET est aussi un centre de remise en forme : venez bouger avec nous !"},
+ {q:"Quel appareil sert à mesurer la tension artérielle ?", r:["Le stéthoscope","Le tensiomètre","Le thermomètre","Le glucomètre","Le compteur de la CIE"], ok:1,
+  info:"La tension se mesure avec un tensiomètre (ou sphygmomanomètre), au bras ou au poignet.", cmet:"Votre bilan corporel au CMET comprend la mesure de votre tension artérielle."},
+ {q:"Selon l'OMS, combien de temps d'activité physique un enfant de 5 à 17 ans devrait-il pratiquer par jour, en moyenne ?", r:["10 minutes","30 minutes","60 minutes","3 heures","Le temps de courir après le marchand de glace"], ok:2,
+  info:"L'OMS recommande au moins 60 minutes par jour en moyenne d'activité modérée à soutenue pour les 5-17 ans.", cmet:"Au CMET, le sport et le bien-être se vivent en famille."},
+ {q:"La Tecarthérapie du CMET utilise…", r:["Des aiguilles","Des ventouses chauffées","La radiofréquence (transfert d'énergie)","Des rayons X","Le Wi-Fi du voisin"], ok:2,
+  info:"TECAR : transfert d'énergie capacitif et résistif, par radiofréquence. Une méthode non invasive.", cmet:"La Tecarthérapie est disponible au CMET, en complément du massage."},
+ {q:"Jusqu'à quelle date le bon « Bilan corporel offert » de ce soir est-il valable ?", r:["Le 31 décembre 2026","Le 15 janvier 2027","Le 31 janvier 2027","Le 31 décembre 2027","Jusqu'à ce que vous le perdiez dans votre téléphone"], ok:2,
+  info:"Votre bon (bilan corporel offert + 10 % sur la première séance) est valable jusqu'au 31 janvier 2027.", cmet:"Faites une capture de votre bon et présentez-le à l'accueil du CMET."}
+];
+
+/* Séries proposées à l'animateur (choix dans le hall, avant « Lancer le quiz ») */
+const SERIES = [
+  {nom: "Série 1 · Santé & CMET", q: QUESTIONS_1},
+  {nom: "Série 2 · Corps humain & bien-être", q: QUESTIONS_2},
+  {nom: "Série 3 · Sport, nutrition & CMET", q: QUESTIONS_3}
+];
+let QUESTIONS = QUESTIONS_1;
 
 /* =========================================================
    3) MOTEUR — pas besoin de modifier ci-dessous
@@ -427,9 +491,11 @@ function hostOK(){
 let pid = LS.get("cmetquiz-pid");
 if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); LS.set("cmetquiz-pid", pid); }
 const code = id => String(id).slice(-4).toUpperCase();
+const serieOf = () => Math.min(SERIES.length - 1, Math.max(0, Math.floor(num(S && S.serie))));
 
 B.on("state", v => {
   S = v || {phase: "lobby", q: 0};
+  QUESTIONS = SERIES[serieOf()].q;
   if (S.q !== curQ) { curQ = S.q; if (unA) unA(); A = {}; unA = B.on("answers/" + S.q, v2 => { A = v2 || {}; render(); }); }
   render();
 });
@@ -453,7 +519,7 @@ function render(){
   document.body.classList.toggle("host", isHost);
   const v = $("#view"); const mine = A[pid] ? num(A[pid].c) : -1;
   let key;
-  if (isHost) key = hostOK() ? "h|" + S.phase + "|" + S.q : (DEMO ? "pin" : "login");
+  if (isHost) key = hostOK() ? "h|" + S.phase + "|" + S.q + (S.phase === "lobby" ? "|s" + serieOf() : "") : (DEMO ? "pin" : "login");
   else if (!loaded || (!DEMO && !authReady)) key = "load";
   else if (!P[pid]) key = (S.phase === "end" || S.phase === "thanks") ? "over" : "join";
   else key = "p|" + S.phase + "|" + S.q + "|" + mine;
@@ -506,7 +572,8 @@ function build(key, mine){
       <div class="qrcard"><p class="scan">Scannez pour jouer</p><div id="qr"></div><p class="url-hint">Pas de QR code ? Tapez dans votre navigateur :</p><p class="url" id="url"></p></div>
       <div><h1>Le Grand Quiz de l'inauguration</h1>
         <div class="counter"><div class="stat"><span class="huge" id="nOn">0</span><span class="lbl nOnL">joueurs connectés</span></div><div class="stat alt"><span class="huge" id="nTot">0</span><span class="lbl" id="nTotL">inscrits</span></div></div>
-        <p class="rules">${N} questions · ${DUREE} secondes chacune · bonne réponse = 500 à 1 000 points selon la rapidité. Les 3 meilleurs scores gagnent un soin offert : 5 cadeaux au choix pour la 1re place, 4 pour la 2e, 3 pour la 3e.</p>
+        <p class="rules">${N} questions · ${DUREE} secondes chacune · bonne réponse = 500 à 1 000 points selon la rapidité${FINALE_X2 ? ", points doublés à la question finale" : ""}. Les 3 meilleurs scores gagnent un soin offert : 5 cadeaux au choix pour la 1re place, 4 pour la 2e, 3 pour la 3e.</p>
+        <div class="row" style="margin:-6px 0 14px">${SERIES.map((se, i) => `<button type="button" class="btn ${i === serieOf() ? "" : "ghost "}small" data-a="serie" data-i="${i}" aria-pressed="${i === serieOf()}">${esc(se.nom)}</button>`).join("")}</div>
         <div class="chips" id="names"></div>
         <p class="small muted" style="margin:-12px 0 18px">Touchez un nom pour retirer un joueur (nom déplacé, doublon…).</p>
         <div class="row"><button class="btn" data-a="start">Lancer le quiz</button><button class="btn ghost small" data-a="testvid">Tester la vidéo</button><button class="btn ghost small" data-a="snd" id="sndb">Son : activé</button><button class="btn ghost small" data-a="reset">Nouvelle partie</button>${DEMO ? "" : `<button class="btn ghost small" data-a="changepw">Changer le mot de passe</button><button class="btn ghost small" data-a="logout">Déconnexion animateur</button>`}${DEMO ? `<button class="btn ghost small" data-a="bots">+ 5 joueurs test</button>` : ""}</div>
@@ -578,7 +645,7 @@ function build(key, mine){
 }
 
 function afterBuild(key){
-  if (key === "h|lobby|" + S.q) {
+  if (key.startsWith("h|lobby|")) {
     const sb = $("#sndb"); if (sb) sb.textContent = "Son : " + (SND ? "activé" : "coupé");
     const url = location.origin + location.pathname;
     $("#url").textContent = url.replace(/^https?:\/\//, "");
@@ -771,7 +838,7 @@ setInterval(tick, 200);
 // Top départ commun : la question s'ouvre au même instant (heure du serveur) sur tous les écrans,
 // après un compte à rebours de 3 secondes qui absorbe aussi les écarts de réseau.
 const COMPTE_A_REBOURS = 3;
-function goQuestion(i){ lastRevealed = -1; return B.set("state", {phase: "question", q: i, qk: String(i), startAt: Math.round(B.now() + COMPTE_A_REBOURS * 1000), dur: DUREE}); }
+function goQuestion(i){ lastRevealed = -1; return B.set("state", {serie: serieOf(), phase: "question", q: i, qk: String(i), startAt: Math.round(B.now() + COMPTE_A_REBOURS * 1000), dur: DUREE}); }
 function reveal(){
   if (S.phase !== "question" || lastRevealed === S.q || S.scored === S.q) return;
   lastRevealed = S.q;
@@ -1053,8 +1120,9 @@ document.addEventListener("click", e => {
     if (act === "big") { const on = document.documentElement.classList.toggle(act); LS.set("cmetquiz-" + act, on ? "1" : "0"); paintModes(); return; }
     if (act === "host") { e.preventDefault(); location.hash = "animateur"; return; }
     if (act === "player") { e.preventDefault(); history.replaceState(null, "", location.pathname); isHost = false; lastKey = ""; render(); return; }
+    if (act === "serie") return B.update("state", {phase: "lobby", q: 0, serie: Math.floor(num(a.dataset.i))});
     if (act === "start") {
-      const go = () => { B.set("state", {phase: "intro", q: 0}); playIntro(() => goQuestion(0)); };
+      const go = () => { B.set("state", {serie: serieOf(), phase: "intro", q: 0}); playIntro(() => goQuestion(0)); };
       if (!Object.keys(P).length) return confirmBox("Aucun joueur inscrit pour l'instant. Lancer quand même ?", go);
       return go();
     }
@@ -1090,7 +1158,7 @@ document.addEventListener("click", e => {
     if (act === "reveal") return reveal();
     if (act === "scores") return B.update("state", {phase: "scores"});
     if (act === "next") return S.q + 1 < N ? goQuestion(S.q + 1) : B.update("state", {phase: "end", endAt: B.now()});
-    if (act === "reset") return confirmBox("Effacer tous les joueurs et les scores pour démarrer une nouvelle partie ?", () => { lastRevealed = -1; RC = RC.map(() => 0); B.update("", {players: null, answers: null, reactions: null, reactStats: null, state: {phase: "lobby", q: 0}}); });
+    if (act === "reset") return confirmBox("Effacer tous les joueurs et les scores pour démarrer une nouvelle partie ?", () => { lastRevealed = -1; RC = RC.map(() => 0); B.update("", {players: null, answers: null, reactions: null, reactStats: null, state: {serie: serieOf(), phase: "lobby", q: 0}}); });
     if (act === "bots") {
       const names = ["Awa", "Koffi", "Mariam", "Yao", "Aya", "Serge", "Adjoua", "Ismaël", "Grâce", "Didier"];
       const upd = {};
